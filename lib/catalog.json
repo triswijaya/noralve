@@ -1,0 +1,80 @@
+{
+  "ledge": {
+    "name": "Ledge",
+    "category": "Architectural audio",
+    "summary": "A wireless speaker with the presence of a piece of furniture.",
+    "headline": "A permanent place for sound.",
+    "description": "A low, broad speaker designed to live on a shelf or sideboard. A line of timber rails gives the front depth, with everyday controls set into the upper surface.",
+    "materialTitle": "Timber, with a little room between.",
+    "material": "Individually spaced timber rails sit in front of a dark acoustic textile. A bead-blasted aluminum rail catches a narrow line of light.",
+    "placement": "Give Ledge a stable, open shelf or sideboard and keep the front clear. Position it toward the main seat when the room allows.",
+    "price": 149000,
+    "dims": "430 × 292 × 205 mm",
+    "power": "AC mains",
+    "input": "Wi-Fi, Bluetooth, Ethernet",
+    "drivers": "Proposed two-way active stereo in one enclosure",
+    "alt": "Smoked walnut Ledge wireless speaker with a slatted front and clipped corners",
+    "finishes": [
+      {
+        "id": "walnut",
+        "name": "Smoked walnut",
+        "color": "#78583e",
+        "stock": 8,
+        "sku": "NL-LDG-WNT"
+      },
+      { "id": "oak", "name": "Pale oak", "color": "#c9a978", "stock": 4, "sku": "NL-LDG-OAK" }
+    ]
+  },
+  "fold": {
+    "name": "Fold",
+    "category": "Portable audio",
+    "summary": "A compact speaker for the rooms you move between.",
+    "headline": "Take the room with you.",
+    "description": "From the bedside to the kitchen sill, Fold follows the small changes in a day. Its compact shell has a soft ceramic feel and enough depth to lift with one hand.",
+    "materialTitle": "A finish made for the hand.",
+    "material": "A ceramic-coated aluminum shell gives Fold a fine, matte surface. The warm indicator is set low into the rail, away from your line of sight.",
+    "placement": "Set Fold on a stable tabletop near where you sit. Keep the grille open and move it with you as the day changes.",
+    "price": 49000,
+    "dims": "164 × 110 × 86 mm",
+    "power": "Internal battery, USB-C PD charging",
+    "input": "Bluetooth",
+    "drivers": "Proposed full-range mono driver with passive radiator",
+    "alt": "Burnt umber Fold portable speaker with deep narrow grille ribs",
+    "finishes": [
+      {
+        "id": "umber",
+        "name": "Burnt umber",
+        "color": "#896250",
+        "stock": 11,
+        "sku": "NL-FLD-UMB"
+      },
+      { "id": "chalk", "name": "Chalk", "color": "#d2c5b5", "stock": 0, "sku": "NL-FLD-CHK" }
+    ]
+  },
+  "span": {
+    "name": "Span",
+    "category": "Stereo audio",
+    "summary": "A matched stereo pair for a dedicated listening position.",
+    "headline": "An image in stereo.",
+    "description": "Two tall cabinets place the sound across the room. Span pairs focused stereo listening with television integration through a single primary speaker.",
+    "materialTitle": "A pair with a shared grain.",
+    "material": "A narrow field of timber ribs runs down each front. Set the cabinets side by side and the horizontal aluminum rails meet at the same height.",
+    "placement": "Start with the two cabinets equally spaced from the main seat. Aim them toward you, with a clear path between each grille and the seat.",
+    "price": 429000,
+    "dims": "228 × 625 × 260 mm each",
+    "power": "AC mains to each cabinet",
+    "input": "Wi-Fi, Bluetooth, HDMI eARC on primary, wired pair link",
+    "drivers": "Proposed active two-way stereo pair with dedicated bass sections",
+    "alt": "Matched pair of tall Span stereo speakers in Smoked walnut",
+    "finishes": [
+      {
+        "id": "walnut",
+        "name": "Smoked walnut",
+        "color": "#78583e",
+        "stock": 3,
+        "sku": "NL-SPN-WNT"
+      },
+      { "id": "oak", "name": "Pale oak", "color": "#c9a978", "stock": 2, "sku": "NL-SPN-OAK" }
+    ]
+  }
+}

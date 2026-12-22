@@ -1,0 +1,371 @@
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+form label {
+  display: block;
+  font-size: 0.92rem;
+  margin-block: 18px;
+}
+form :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  display: block;
+  width: 100%;
+  border: 1px solid #9e998f;
+  padding: 13px 14px;
+  margin-top: 6px;
+  background: transparent;
+  font-size: 1rem;
+}
+form textarea {
+  resize: vertical;
+}
+:where(input, select, textarea)[aria-invalid="true"] {
+  border-color: #923c27;
+}
+[aria-invalid="true"] + small {
+  color: #923c27;
+}
+input[type="radio"],
+input[type="checkbox"] {
+  accent-color: var(--ink);
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.guides .choice {
+  justify-content: start;
+  gap: 5%;
+  font-size: clamp(24px, 2.2vw, 36px);
+  letter-spacing: -0.02em;
+}
+.guides img {
+  width: 27%;
+  max-width: 140px;
+}
+.guides .icon {
+  margin-left: auto;
+}
+.guide-title img {
+  max-height: 360px;
+  object-fit: cover;
+}
+.anchors {
+  display: flex;
+  align-items: center;
+  gap: 0 32px;
+  padding-block: 12px;
+  flex-wrap: wrap;
+}
+.anchors a {
+  display: flex;
+  align-items: center;
+  font-size: 0.94rem;
+  min-height: 44px;
+}
+.contact {
+  grid-template-columns: 0.86fr 1.14fr;
+  align-items: stretch;
+}
+.contact img {
+  object-fit: cover;
+  height: 100%;
+  object-position: 38% center;
+}
+.contact h1,
+.checkout h1 {
+  font-size: clamp(43px, 4.9vw, 76px);
+}
+.message {
+  white-space: pre-wrap;
+  padding: 20px;
+  background: var(--tint);
+}
+form,
+.checkout section,
+.message,
+.line,
+.summary {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.clear p {
+  margin-bottom: 24px;
+}
+.room-title {
+  grid-template-columns: 1.55fr 1fr;
+  padding-block: 4vw;
+}
+.room-title .plan {
+  max-width: 320px;
+  margin: auto;
+}
+.room-title figcaption {
+  display: none;
+}
+.room-title small {
+  text-align: center;
+}
+.planner {
+  align-items: start;
+  padding-top: 50px;
+}
+.planner legend {
+  font-size: 1.7rem;
+  letter-spacing: -0.026em;
+}
+.intent,
+.numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 18px;
+  margin-block: 16px;
+}
+.intent label,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-height: 46px;
+}
+.numbers label {
+  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.plan svg {
+  width: 100%;
+  max-height: 350px;
+  background: var(--tint);
+}
+.result .plan,
+.result > small,
+.recommended {
+  margin-block: 18px;
+}
+.result h2 {
+  font-size: 2.4rem;
+}
+.recommended {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.recommended img {
+  width: 28%;
+}
+.bag .inside {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+#bag-body {
+  flex: 1;
+}
+.bag-end {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding: 18px 0 26px;
+}
+.bag-end small {
+  margin: 8px 0 16px;
+}
+.line {
+  display: grid;
+  grid-template-columns: 29% minmax(0, 1fr);
+  gap: 18px;
+  padding-block: 22px;
+  border-top: 1px solid var(--line);
+}
+.line img {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.line a {
+  font-size: 1.26rem;
+  letter-spacing: -0.025em;
+}
+.line small {
+  margin-top: 4px;
+}
+.line .between:last-child {
+  margin-top: 12px;
+}
+.stepper {
+  border: 1px solid var(--line);
+}
+.line .quiet {
+  font-size: 0.81rem;
+}
+.empty {
+  padding-block: 52px;
+}
+.empty h2,
+.summary h2 {
+  font-size: 2rem;
+  margin-bottom: 26px;
+}
+.checkout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 8vw;
+  align-items: start;
+  max-width: 1180px;
+  min-height: 78vh;
+  padding-top: 5vw;
+}
+.checkout h3 {
+  margin-top: 32px;
+}
+.checkout section p:not(.eyebrow),
+.payment-action p {
+  color: var(--muted);
+  margin: 12px 0;
+}
+.payment {
+  border-top: 1px solid var(--line);
+  margin-top: 30px;
+  padding-top: 22px;
+}
+.summary {
+  padding: clamp(22px, 3vw, 48px);
+  background: var(--tint);
+  grid-column: 2;
+  grid-row: 1/3;
+}
+dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 7px;
+  font-size: 0.94rem;
+}
+dd {
+  text-align: right;
+}
+dl > div:last-child {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  margin-top: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.payment-action p {
+  font-size: 0.88rem;
+}
+@media (max-width: 899px) {
+  .checkout {
+    gap: 22px 4vw;
+  }
+  .intent {
+    grid-template-columns: 1fr;
+  }
+  .planner {
+    gap: 4vw;
+  }
+  .numbers {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .contact,
+  .room-title,
+  .checkout {
+    grid-template-columns: 1fr;
+    padding-top: 42px;
+  }
+  .contact img {
+    height: 185px;
+  }
+  .anchors {
+    gap: 0 20px;
+  }
+  .room-title {
+    gap: 20px;
+    padding-bottom: 32px;
+  }
+  .room-title .plan {
+    max-width: 235px;
+  }
+  .planner {
+    padding-top: 32px;
+    gap: 42px;
+  }
+  .numbers {
+    margin-block: 8px;
+  }
+  .summary {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .line {
+    gap: 12px;
+  }
+}
+@media (max-width: 374px) {
+  .line {
+    grid-template-columns: 65px minmax(0, 1fr);
+    gap: 9px;
+  }
+  .stepper {
+    gap: 2px;
+  }
+  .summary {
+    padding: 16px;
+  }
+  .line .between {
+    gap: 5px;
+  }
+  .bag-end {
+    padding: 10px 0 16px;
+  }
+}
+@media print {
+  header.head,
+  footer,
+  .receipt button,
+  .receipt a.text-link {
+    display: none;
+  }
+  .checkout {
+    display: block;
+  }
+  .summary {
+    margin-top: 25px;
+  }
+}
+.recent {
+  margin-block: 38px 24px;
+}
+.recent h2 {
+  font-size: 2rem;
+  margin-bottom: 15px;
+}
+.recent .choice {
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+@media (max-width: 720px) {
+  .thumbs {
+    flex-wrap: wrap;
+  }
+  .thumbs small {
+    max-width: calc(100% - clamp(46px, 12.6vw, 62px) * 4 - 20px);
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 374px) {
+  .buy .primary {
+    min-height: 50px;
+  }
+  .buy fieldset {
+    padding-top: 8px;
+  }
+  .stage {
+    aspect-ratio: 1.32;
+  }
+}
