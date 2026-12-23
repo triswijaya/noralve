@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { Offers } from "@/lib/offers";
 import { change, normalize, read, write, type Item } from "@/lib/storage";
 
 export type Overlay =
@@ -9,6 +10,7 @@ export type Overlay =
 type Store = {
   /** False until the saved bag has been read from the browser. */
   ready: boolean;
+  offers: Offers;
   cart: Item[];
   update: (next: Item | Item[]) => void;
   overlay: Overlay;
@@ -18,14 +20,20 @@ type Store = {
 const Context = createContext<Store>(null!);
 export const useStore = () => useContext(Context);
 
-export default function StoreProvider({ children }: { children: ReactNode }) {
+export default function StoreProvider({
+  offers,
+  children,
+}: {
+  offers: Offers;
+  children: ReactNode;
+}) {
   const [cart, setCart] = useState<Item[]>([]);
   const [ready, setReady] = useState(false);
   const [overlay, show] = useState<Overlay>(null);
   const trigger = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const sync = () => setCart(normalize(read("bag")));
+    const sync = () => setCart(normalize(read("bag"), offers.available));
     const close = () => show(null);
     sync();
     setReady(true);
@@ -38,7 +46,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   function update(next: Item | Item[]) {
-    const items = change(cart, next);
+    const items = change(cart, next, offers.available);
     write("bag", items);
     setCart(items);
   }
@@ -54,6 +62,8 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Context.Provider value={{ ready, cart, update, overlay, open }}>{children}</Context.Provider>
+    <Context.Provider value={{ ready, offers, cart, update, overlay, open }}>
+      {children}
+    </Context.Provider>
   );
 }

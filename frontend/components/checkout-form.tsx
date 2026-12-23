@@ -20,7 +20,7 @@ const fields = [
   ["city", "City"],
 ] as const;
 export default function CheckoutForm() {
-  const { ready, cart, open, update } = useStore();
+  const { ready, cart, open, update, offers } = useStore();
   const router = useRouter();
   const [details, edit] = useState(example),
     [stage, step] = useState<"details" | "review" | "decline">("details");
@@ -39,7 +39,7 @@ export default function CheckoutForm() {
     }
     if (placed.current || !cart.length) return;
     placed.current = true;
-    const id = complete(cart);
+    const id = complete(cart, offers.prices);
     update([]);
     router.push("/order-confirmation?order=" + id);
   }
@@ -157,7 +157,7 @@ export default function CheckoutForm() {
           </select>
         </label>
       </section>
-      <Summary lines={priced(cart)} />
+      <Summary lines={priced(cart, offers.prices)} />
       <div className="payment-action">
         <p>No payment or shipping will be initiated.</p>
         {stage === "decline" ? (

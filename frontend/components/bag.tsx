@@ -8,9 +8,9 @@ import { useStore } from "./store";
 import { Icon, Link } from "./ui";
 
 export default function Bag() {
-  const { cart, open } = useStore(),
+  const { cart, open, offers } = useStore(),
     path = usePathname(),
-    lines = priced(cart);
+    lines = priced(cart, offers.prices);
   return (
     <Dialog title="Your bag">
       <div id="bag-body" tabIndex={-1}>
@@ -20,7 +20,7 @@ export default function Bag() {
         <div className="bag-end">
           <div className="between" role="status">
             <span>Subtotal</span>
-            <span>{total(lines)} USD</span>
+            <span>{total(lines)}</span>
           </div>
           <small>Demo only. No payment will be taken.</small>
           {path === "/checkout" ? (

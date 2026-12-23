@@ -8,7 +8,6 @@
     "materialTitle": "Timber, with a little room between.",
     "material": "Individually spaced timber rails sit in front of a dark acoustic textile. A bead-blasted aluminum rail catches a narrow line of light.",
     "placement": "Give Ledge a stable, open shelf or sideboard and keep the front clear. Position it toward the main seat when the room allows.",
-    "price": 149000,
     "dims": "430 × 292 × 205 mm",
     "power": "AC mains",
     "input": "Wi-Fi, Bluetooth, Ethernet",
@@ -19,10 +18,9 @@
         "id": "walnut",
         "name": "Smoked walnut",
         "color": "#78583e",
-        "stock": 8,
         "sku": "NL-LDG-WNT"
       },
-      { "id": "oak", "name": "Pale oak", "color": "#c9a978", "stock": 4, "sku": "NL-LDG-OAK" }
+      { "id": "oak", "name": "Pale oak", "color": "#c9a978", "sku": "NL-LDG-OAK" }
     ]
   },
   "fold": {
@@ -34,7 +32,6 @@
     "materialTitle": "A finish made for the hand.",
     "material": "A ceramic-coated aluminum shell gives Fold a fine, matte surface. The warm indicator is set low into the rail, away from your line of sight.",
     "placement": "Set Fold on a stable tabletop near where you sit. Keep the grille open and move it with you as the day changes.",
-    "price": 49000,
     "dims": "164 × 110 × 86 mm",
     "power": "Internal battery, USB-C PD charging",
     "input": "Bluetooth",
@@ -45,10 +42,9 @@
         "id": "umber",
         "name": "Burnt umber",
         "color": "#896250",
-        "stock": 11,
         "sku": "NL-FLD-UMB"
       },
-      { "id": "chalk", "name": "Chalk", "color": "#d2c5b5", "stock": 0, "sku": "NL-FLD-CHK" }
+      { "id": "chalk", "name": "Chalk", "color": "#d2c5b5", "sku": "NL-FLD-CHK" }
     ]
   },
   "span": {
@@ -60,7 +56,6 @@
     "materialTitle": "A pair with a shared grain.",
     "material": "A narrow field of timber ribs runs down each front. Set the cabinets side by side and the horizontal aluminum rails meet at the same height.",
     "placement": "Start with the two cabinets equally spaced from the main seat. Aim them toward you, with a clear path between each grille and the seat.",
-    "price": 429000,
     "dims": "228 × 625 × 260 mm each",
     "power": "AC mains to each cabinet",
     "input": "Wi-Fi, Bluetooth, HDMI eARC on primary, wired pair link",
@@ -71,10 +66,9 @@
         "id": "walnut",
         "name": "Smoked walnut",
         "color": "#78583e",
-        "stock": 3,
         "sku": "NL-SPN-WNT"
       },
-      { "id": "oak", "name": "Pale oak", "color": "#c9a978", "stock": 2, "sku": "NL-SPN-OAK" }
+      { "id": "oak", "name": "Pale oak", "color": "#c9a978", "sku": "NL-SPN-OAK" }
     ]
   }
 }

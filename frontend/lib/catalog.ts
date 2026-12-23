@@ -3,7 +3,7 @@ export type Model = keyof typeof catalog;
 export type Finish = (typeof catalog.ledge.finishes)[number];
 export const models = Object.keys(catalog) as Model[];
 export { catalog };
-export const money = (cents: number) => "$" + (cents / 100).toLocaleString("en-US");
+export const money = (rupiah: number) => "Rp" + rupiah.toLocaleString("id-ID");
 export const angles = {
   hero: "Perspective",
   front: "Front",

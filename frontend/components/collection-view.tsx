@@ -13,6 +13,7 @@ import {
 } from "@/lib/catalog";
 import { updateQuery } from "@/lib/browser";
 import ProductCards from "./product-cards";
+import { useStore } from "./store";
 import { Link } from "./ui";
 
 export default function CollectionView({
@@ -22,6 +23,7 @@ export default function CollectionView({
   initialCategory: string;
   initialCompare: Model[];
 }) {
+  const { prices } = useStore().offers;
   const [filter, select] = useState(initialCategory);
   const [chosen, compare] = useState(initialCompare);
   const list = models.filter((m) => filter === "all" || category[m] === filter);
@@ -30,7 +32,14 @@ export default function CollectionView({
     updateQuery({ compare: ms.join(",") });
   }
   const rows: [string, (m: Model) => string][] = [
-    ["Demo price", (m) => money(catalog[m].price) + (m === "span" ? " per pair" : " per speaker")],
+    [
+      "Demo price",
+      (m) => {
+        const price = prices[m];
+        if (!price) return "Not for sale right now";
+        return money(price) + (m === "span" ? " per pair" : " per speaker");
+      },
+    ],
     ["Width × height × depth", (m) => catalog[m].dims],
     ["Proposed power", (m) => catalog[m].power],
     ["Proposed connections", (m) => catalog[m].input],
@@ -88,7 +97,7 @@ export default function CollectionView({
         ) : (
           <div className="table" role="region" aria-label="Comparison table" tabIndex={0}>
             <table>
-              <caption>Concept specifications · USD</caption>
+              <caption>Concept specifications</caption>
               <thead>
                 <tr>
                   <th scope="col">Model</th>

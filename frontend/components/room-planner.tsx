@@ -4,20 +4,31 @@ import { useEffect, useState } from "react";
 import { money, product } from "@/lib/catalog";
 import { focus, updateQuery } from "@/lib/browser";
 import { frame } from "@/lib/photos";
-import { errors, example, fields, intents, recommend, type Field, type Space } from "@/lib/room";
+import {
+  budgetStep,
+  errors,
+  example,
+  fields,
+  intents,
+  recommend,
+  type Field,
+  type Space,
+} from "@/lib/room";
 import { read, write } from "@/lib/storage";
 import Photo from "./photo";
 import { GuidePlan, Plan } from "./room-plan";
+import { useStore } from "./store";
 import { Link } from "./ui";
 
 const valid = (space: unknown) =>
   Object.keys(errors(space as Space)).length ? null : (space as Space);
 
 export default function RoomPlanner({ intent }: { intent: Space["intent"] }) {
+  const { offers } = useStore();
   const [s, change] = useState<Space>({
     ...example,
     intent,
-    budget: intent === "focused" ? 4500 : 1600,
+    budget: intent === "focused" ? 75_000_000 : example.budget,
   });
   const [submitted, submit] = useState(false),
     [dirty, mark] = useState(false),
@@ -25,7 +36,7 @@ export default function RoomPlanner({ intent }: { intent: Space["intent"] }) {
   const [saved, save] = useState<Space | null>(null),
     [feedback, say] = useState("");
   useEffect(() => save(valid(read("room"))), []);
-  const result = submitted ? recommend(s) : null;
+  const result = submitted ? recommend(s, offers) : null;
   function edit(d: Partial<Space>) {
     change({ ...s, ...d });
     if (submitted) {
@@ -107,7 +118,7 @@ export default function RoomPlanner({ intent }: { intent: Space["intent"] }) {
                   type="number"
                   min={fields[k][1]}
                   max={fields[k][2]}
-                  step={k === "budget" ? 1 : 0.1}
+                  step={k === "budget" ? budgetStep : 0.1}
                   required
                   value={Number.isFinite(s[k]) ? s[k] : ""}
                   onChange={(e) => edit({ [k]: e.target.valueAsNumber })}
@@ -119,7 +130,8 @@ export default function RoomPlanner({ intent }: { intent: Space["intent"] }) {
             ))}
           </div>
           <small>
-            Your demo budget is an editable starting amount. Dimensions use 0.1 m increments.
+            Your budget is {money(s.budget || 0)}, an editable starting amount. Dimensions use 0.1 m
+            increments.
           </small>
           <label>
             Finish preference
@@ -160,8 +172,8 @@ export default function RoomPlanner({ intent }: { intent: Space["intent"] }) {
                     <p>
                       {result.f.name}
                       <br />
-                      {money(result.p.price)}
-                      {result.m === "span" ? " per pair" : ""} · USD demo
+                      {money(result.price)}
+                      {result.m === "span" ? " per pair" : ""}
                     </p>
                   </div>
                   <p>{result.reasons.join(" ")}</p>

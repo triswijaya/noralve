@@ -66,7 +66,7 @@ export default function Support() {
             ],
             [
               "Can I choose any finish?",
-              "Both finishes are visible on each object. Fold in Chalk is unavailable for demo orders.",
+              "Both finishes are visible on each object. A finish that is sold out stays visible, but cannot be added to the bag.",
             ],
             [
               "Can I connect a TV?",

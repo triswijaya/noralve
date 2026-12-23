@@ -3,7 +3,7 @@
 import { money, product } from "@/lib/catalog";
 import { focus } from "@/lib/browser";
 import { frame } from "@/lib/photos";
-import { skus, total, type Line } from "@/lib/storage";
+import { maxPerItem, skus, total, type Line } from "@/lib/storage";
 import Photo from "./photo";
 import { useStore } from "./store";
 import { Icon, Link } from "./ui";
@@ -48,7 +48,7 @@ export function Lines({ lines, edit = false }: { lines: Line[]; edit?: boolean }
                       {l.qty}
                       <button
                         className="square"
-                        disabled={l.qty >= f.stock}
+                        disabled={l.qty >= maxPerItem}
                         aria-label={"Increase " + l.name}
                         onClick={() => change(l.qty + 1)}
                       >
@@ -59,7 +59,7 @@ export function Lines({ lines, edit = false }: { lines: Line[]; edit?: boolean }
                       Remove
                     </button>
                   </div>
-                  {l.qty >= f.stock && <small>Demo stock limit reached.</small>}
+                  {l.qty >= maxPerItem && <small>You can order up to {maxPerItem}.</small>}
                 </>
               )}
             </div>
@@ -89,7 +89,7 @@ export function Summary({ lines }: { lines: Line[] }) {
         </div>
         <div>
           <dt>Demo total</dt>
-          <dd>{total(lines)} USD</dd>
+          <dd>{total(lines)}</dd>
         </div>
       </dl>
     </aside>

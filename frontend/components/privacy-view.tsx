@@ -35,7 +35,7 @@ export default function PrivacyView() {
               <span>
                 {r.id}
                 <small>
-                  {new Date(r.time).toLocaleDateString("en-GB")} · {total(r.lines)} USD
+                  {new Date(r.time).toLocaleDateString("en-GB")} · {total(r.lines)}
                 </small>
               </span>
             </Link>

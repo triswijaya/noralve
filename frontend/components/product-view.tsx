@@ -17,7 +17,7 @@ import {
 } from "@/lib/catalog";
 import { updateQuery } from "@/lib/browser";
 import { base, frame, group } from "@/lib/photos";
-import { read, write } from "@/lib/storage";
+import { maxPerItem, read, write } from "@/lib/storage";
 import Photo, { decodeFinish, stageSize } from "./photo";
 import ProductCards from "./product-cards";
 import { useStore } from "./store";
@@ -34,7 +34,7 @@ export default function ProductView({
   initialView: View;
 }) {
   const p = catalog[m],
-    { overlay, open, update, cart } = useStore();
+    { overlay, open, update, cart, offers } = useStore();
   const [f, finish] = useState(() => p.finishes.find((x) => x.id === requested) || base(m));
   const [v, angle] = useState<View>(initialView);
   const next = useRef({ f, v }),
@@ -48,7 +48,9 @@ export default function ProductView({
     const id = setTimeout(() => fade(null), 410);
     return () => clearTimeout(id);
   }, [outgoing]);
-  const count = cart.find((i) => i.sku === f.sku)?.qty || 0;
+  const count = cart.find((i) => i.sku === f.sku)?.qty || 0,
+    price = offers.prices[m],
+    available = offers.available.includes(f.sku);
   useEffect(() => {
     if (requested) {
       if (requested === f.id) write(m, f.id);
@@ -176,8 +178,14 @@ export default function ProductView({
           <h1>{p.name}</h1>
           <p>{descriptions[m]}</p>
           <div className="price">
-            {money(p.price)}
-            {m === "span" ? " per pair" : ""} <small>USD · Demo</small>
+            {price ? (
+              <>
+                {money(price)}
+                {m === "span" ? " per pair" : ""} <small>Demo price</small>
+              </>
+            ) : (
+              "Not for sale right now"
+            )}
           </div>
           <fieldset>
             <legend>Finish</legend>
@@ -209,21 +217,25 @@ export default function ProductView({
             <small>Unknown finish. The default was selected.</small>
           )}
           <small className="stock" role="status">
-            {!f.stock
+            {!available
               ? "Unavailable in the demo"
-              : count >= f.stock
-                ? "All available units are in your bag"
+              : count >= maxPerItem
+                ? "You can order up to " + maxPerItem + " of this finish"
                 : "Available in the demo"}
           </small>
           <button
             className="primary"
-            disabled={busy || count >= f.stock}
+            disabled={busy || !available || count >= maxPerItem}
             onClick={() => {
               update({ sku: f.sku, qty: count + 1 });
               open("bag");
             }}
           >
-            {!f.stock ? "Unavailable" : count >= f.stock ? "Bag limit reached" : "Add to demo bag"}
+            {!available
+              ? "Unavailable"
+              : count >= maxPerItem
+                ? "Bag limit reached"
+                : "Add to demo bag"}
             <Icon name="bag" />
           </button>
           <Link href={plan}>Plan a place for {p.name}</Link>
@@ -284,7 +296,7 @@ export default function ProductView({
             [
               "Demo order information",
               <>
-                Prices in USD {m === "span" ? "cover both cabinets" : "are for one speaker"}. Orders
+                Prices in rupiah {m === "span" ? "cover both cabinets" : "are for one speaker"}. Orders
                 are simulated locally. No payment or shipping takes place.{" "}
                 <Link href="/project#demo-terms">Demo terms</Link>
               </>,

@@ -192,6 +192,9 @@ form,
 .line small {
   margin-top: 4px;
 }
+.line .between {
+  flex-wrap: wrap;
+}
 .line .between:last-child {
   margin-top: 12px;
 }
@@ -248,6 +251,7 @@ dd {
   text-align: right;
 }
 dl > div:last-child {
+  flex-wrap: wrap;
   font-size: 1.25rem;
   letter-spacing: -0.02em;
   margin-top: 14px;

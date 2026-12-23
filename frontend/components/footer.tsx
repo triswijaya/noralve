@@ -49,7 +49,7 @@ export default function Footer() {
           <div className="foot-base">
             <span>© {new Date().getFullYear()} Noralve</span>
             <p>Fictional audio brand and digital experience by Tristanto Wijaya.</p>
-            <span>USD · Demonstration pricing</span>
+            <span>Rupiah · Demonstration pricing</span>
           </div>
         </div>
       </footer>

@@ -1,7 +1,9 @@
 import { catalog, models, product, type Model } from "./catalog";
 import { pages } from "./pages";
 
-const index = Object.entries(pages)
+type Entry = { path: string; title: string; detail: string; tags: string };
+
+const index: Entry[] = Object.entries(pages)
   .filter(([p]) => !["/", "/checkout", "/order-confirmation"].includes(p))
   .map(([path, [title, detail]]) => {
     const m = path.split("/")[2] as Model;
@@ -16,14 +18,6 @@ const index = Object.entries(pages)
       : "";
     return { path, title, detail, tags };
   });
-for (const m of models)
-  for (const f of catalog[m].finishes)
-    index.push({
-      path: product(m, f.id),
-      title: catalog[m].name + " · " + f.name,
-      detail: f.stock ? "View finish" : "Unavailable · View finish",
-      tags: f.sku,
-    });
 index.push(
   {
     path: "/support#care",
@@ -38,13 +32,22 @@ index.push(
     tags: "faq help",
   },
 );
-export function search(q: string) {
+const finishes = (available: string[]): Entry[] =>
+  models.flatMap((m) =>
+    catalog[m].finishes.map((f) => ({
+      path: product(m, f.id),
+      title: catalog[m].name + " · " + f.name,
+      detail: available.includes(f.sku) ? "View finish" : "Unavailable · View finish",
+      tags: f.sku,
+    })),
+  );
+export function search(q: string, available: string[]) {
   const words = q.toLowerCase().trim().split(/\s+/);
   if (!words[0])
     return index.filter((x) =>
       ["/collection", "/listening-room", "/materials", "/support"].includes(x.path),
     );
-  return index
+  return [...index, ...finishes(available)]
     .map((x) => {
       const t = x.title.toLowerCase(),
         all = (t + " " + x.detail + " " + x.tags).toLowerCase();

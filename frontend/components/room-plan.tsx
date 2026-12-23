@@ -1,5 +1,5 @@
 import type { Model } from "@/lib/catalog";
-import { example, recommend, type Space } from "@/lib/room";
+import { example, place, type Space } from "@/lib/room";
 
 export function Plan({ s, points = [] }: { s: Space; points?: number[][] }) {
   const k = Math.min(510 / s.width, 323 / s.depth),
@@ -61,10 +61,5 @@ export function Plan({ s, points = [] }: { s: Space; points?: number[][] }) {
   );
 }
 export function GuidePlan({ m }: { m: Model }) {
-  const s: Space = {
-    ...example,
-    budget: 4500,
-    intent: m === "span" ? "focused" : m === "fold" ? "portable" : "ambient",
-  };
-  return <Plan s={s} points={recommend(s).points} />;
+  return <Plan s={example} points={place(m, example).points} />;
 }

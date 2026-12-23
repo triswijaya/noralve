@@ -4,11 +4,13 @@ import { useState } from "react";
 import { focus } from "@/lib/browser";
 import { search } from "@/lib/search";
 import Dialog from "./dialog";
+import { useStore } from "./store";
 import { Icon, Link } from "./ui";
 
 export default function Search() {
   const [q, edit] = useState("");
-  const results = search(q);
+  const { offers } = useStore();
+  const results = search(q, offers.available);
   return (
     <Dialog title="Search">
       <div className="find">

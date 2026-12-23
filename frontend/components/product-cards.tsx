@@ -1,13 +1,18 @@
+"use client";
+
 import { catalog, money, product, widths, type Model } from "@/lib/catalog";
 import { base, frame } from "@/lib/photos";
 import Photo from "./photo";
+import { useStore } from "./store";
 import { Icon, Link } from "./ui";
 
 export default function ProductCards({ list }: { list: Model[] }) {
+  const { prices } = useStore().offers;
   return (
     <div className="cards">
       {list.map((m) => {
-        const p = catalog[m];
+        const p = catalog[m],
+          price = prices[m];
         return (
           <Link href={product(m)} className="card" key={m}>
             <div>
@@ -21,8 +26,7 @@ export default function ProductCards({ list }: { list: Model[] }) {
               {p.category} · {widths[m]} mm wide{m === "span" ? " each" : ""}
             </p>
             <p>
-              {money(p.price)}
-              {m === "span" ? " per pair" : ""} · USD demo
+              {price ? money(price) + (m === "span" ? " per pair" : "") : "Not for sale right now"}
             </p>
           </Link>
         );
