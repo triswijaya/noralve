@@ -19,7 +19,7 @@ const instrument = localFont({
 
 const [title, description] = pages["/"];
 export const metadata: Metadata = {
-  title: { default: title + " — Noralve", template: "%s — Noralve" },
+  title: { default: title + " | Noralve", template: "%s | Noralve" },
   description,
 };
 

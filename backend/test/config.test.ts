@@ -1,0 +1,18 @@
+import { expect, test } from "vitest";
+import { loadConfig } from "../src/config.js";
+
+const DATABASE_URL = "postgres://user:secret@localhost:5432/noralve";
+
+test("uses port 4000 by default", () => {
+  expect(loadConfig({ DATABASE_URL })).toEqual({ databaseUrl: DATABASE_URL, port: 4000 });
+});
+
+test("refuses to start without a database", () => {
+  expect(() => loadConfig({})).toThrow("DATABASE_URL");
+});
+
+test("names the bad variable without printing its value", () => {
+  const load = () => loadConfig({ DATABASE_URL: "mysql://user:secret@localhost/db", PORT: "abc" });
+  expect(load).toThrow("DATABASE_URL, PORT");
+  expect(load).not.toThrow("secret");
+});

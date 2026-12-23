@@ -1,0 +1,43 @@
+import { sql } from "drizzle-orm";
+import express, { type ErrorRequestHandler } from "express";
+import helmet from "helmet";
+import type { Database } from "./db/client.js";
+import { productRoutes } from "./products.js";
+
+const handleError: ErrorRequestHandler = (error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+  // Bad requests caught by Express itself, such as a malformed URL.
+  if (error.status >= 400 && error.status < 500) {
+    res.status(error.status).json({ code: "BAD_REQUEST", message: "Invalid request" });
+    return;
+  }
+  console.error(error);
+  res.status(500).json({ code: "INTERNAL_ERROR", message: "Something went wrong" });
+};
+
+export function createApp(db: Database) {
+  const app = express();
+  app.use(helmet());
+
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "ok" });
+  });
+
+  app.get("/api/ready", async (_req, res) => {
+    try {
+      await db.execute(sql`select 1`);
+      res.json({ status: "ok" });
+    } catch {
+      res.status(503).json({ code: "DATABASE_UNAVAILABLE", message: "Database is not reachable" });
+    }
+  });
+
+  app.use("/api/products", productRoutes(db));
+
+  app.use((_req, res) => {
+    res.status(404).json({ code: "NOT_FOUND", message: "Not found" });
+  });
+  app.use(handleError);
+
+  return app;
+}
