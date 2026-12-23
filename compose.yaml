@@ -6,11 +6,40 @@ services:
       POSTGRES_PASSWORD: noralve
       POSTGRES_DB: noralve
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "noralve"]
+      interval: 2s
+      retries: 15
+
+  api:
+    build: ./backend
+    command: sh -c "node dist/db/migrate.js && node dist/db/seed.js && exec node dist/server.js"
+    environment:
+      DATABASE_URL: postgres://noralve:noralve@db:5432/noralve
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/ready"]
+      interval: 2s
+      retries: 15
+
+  web:
+    build: ./frontend
+    environment:
+      API_URL: http://api:4000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/support"]
       interval: 2s
       retries: 15
 
