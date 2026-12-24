@@ -59,6 +59,7 @@ GitHub runs the same tests on every push to main and every pull request. It also
 - `frontend/lib/offers.ts` prices and availability from the API
 - `frontend/lib/room.ts` Listening Room calculation
 - `backend/src/products.ts` product endpoints
+- `backend/src/orders.ts` order endpoints, not used by the storefront yet
 - `backend/src/db/` tables and starting data
 - `backend/drizzle/` database migrations
 

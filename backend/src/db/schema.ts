@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, integer, pgTable, text, unique } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  check,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
 
 export const products = pgTable(
   "products",
@@ -29,5 +39,59 @@ export const productVariants = pgTable(
   (table) => [
     unique("product_variants_product_finish").on(table.productId, table.finishCode),
     check("product_variants_stock_not_negative", sql`${table.stock} >= 0`),
+  ],
+);
+
+export const orderStatus = pgEnum("order_status", [
+  "pending_payment",
+  "paid",
+  "expired",
+  "cancelled",
+  "shipped",
+  "completed",
+]);
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    number: text().notNull().unique(),
+    // The buyer opens the order with this. It must never be guessable.
+    publicToken: text("public_token").notNull().unique(),
+    status: orderStatus().notNull().default("pending_payment"),
+    buyerName: text("buyer_name").notNull(),
+    buyerPhone: text("buyer_phone").notNull(),
+    address: text().notNull(),
+    city: text().notNull(),
+    postalCode: text("postal_code").notNull(),
+    totalIdr: bigint("total_idr", { mode: "number" }).notNull(),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    requestHash: text("request_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [check("orders_total_positive", sql`${table.totalIdr} > 0`)],
+);
+
+// Name and price are copied, so later catalog changes do not alter old orders.
+export const orderItems = pgTable(
+  "order_items",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    orderId: integer("order_id")
+      .notNull()
+      .references(() => orders.id),
+    variantId: integer("variant_id")
+      .notNull()
+      .references(() => productVariants.id),
+    sku: text().notNull(),
+    productName: text("product_name").notNull(),
+    finishName: text("finish_name").notNull(),
+    unitPriceIdr: bigint("unit_price_idr", { mode: "number" }).notNull(),
+    quantity: integer().notNull(),
+  },
+  (table) => [
+    unique("order_items_order_variant").on(table.orderId, table.variantId),
+    check("order_items_quantity_range", sql`${table.quantity} between 1 and 10`),
   ],
 );

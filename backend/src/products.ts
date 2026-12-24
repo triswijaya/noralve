@@ -46,6 +46,7 @@ export function productRoutes(db: Database) {
   });
 
   router.get("/:slug", async (req, res, next) => {
+    if (!/^[a-z0-9-]+$/.test(req.params.slug)) return next();
     const [product] = await findProducts(db, req.params.slug);
     if (!product) return next();
     res.json({ product });

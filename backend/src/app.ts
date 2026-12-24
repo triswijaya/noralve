@@ -2,11 +2,18 @@ import { sql } from "drizzle-orm";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
 import type { Database } from "./db/client.js";
+import { ApiError } from "./errors.js";
+import { orderRoutes } from "./orders.js";
 import { productRoutes } from "./products.js";
 
 const handleError: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) return next(error);
-  // Bad requests caught by Express itself, such as a malformed URL.
+  if (error instanceof ApiError) {
+    const { status, code, message, details } = error;
+    res.status(status).json({ code, message, details });
+    return;
+  }
+  // Bad requests caught by Express itself, such as a malformed URL or JSON body.
   if (error.status >= 400 && error.status < 500) {
     res.status(error.status).json({ code: "BAD_REQUEST", message: "Invalid request" });
     return;
@@ -18,6 +25,7 @@ const handleError: ErrorRequestHandler = (error, _req, res, next) => {
 export function createApp(db: Database) {
   const app = express();
   app.use(helmet());
+  app.use(express.json({ limit: "20kb" }));
 
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok" });
@@ -33,6 +41,7 @@ export function createApp(db: Database) {
   });
 
   app.use("/api/products", productRoutes(db));
+  app.use("/api/orders", orderRoutes(db));
 
   app.use((_req, res) => {
     res.status(404).json({ code: "NOT_FOUND", message: "Not found" });
