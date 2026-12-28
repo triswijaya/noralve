@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import type { Database } from "./db/client.js";
 import { orderItems, orders, products, productVariants } from "./db/schema.js";
@@ -61,7 +62,11 @@ async function createOrder(db: Database, idempotencyKey: string, input: OrderInp
     // Requests with the same key wait for each other, so a double click creates one order.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${idempotencyKey}, 0))`);
     const [existing] = await tx
-      .select({ token: orders.publicToken, requestHash: orders.requestHash })
+      .select({
+        token: orders.publicToken,
+        number: orders.number,
+        requestHash: orders.requestHash,
+      })
       .from(orders)
       .where(eq(orders.idempotencyKey, idempotencyKey));
     if (existing) {
@@ -71,7 +76,7 @@ async function createOrder(db: Database, idempotencyKey: string, input: OrderInp
           "IDEMPOTENCY_CONFLICT",
           "This key was already used for another order",
         );
-      return { token: existing.token, created: false };
+      return { token: existing.token, number: existing.number, created: false };
     }
 
     // Lock the stock, always in the same order so two orders cannot block each other forever.
@@ -111,11 +116,12 @@ async function createOrder(db: Database, idempotencyKey: string, input: OrderInp
         .where(eq(productVariants.id, variant.id));
 
     const token = randomBytes(32).toString("base64url");
+    const number = orderNumber();
     const { name, phone, ...address } = input.buyer;
     const [order] = await tx
       .insert(orders)
       .values({
-        number: orderNumber(),
+        number,
         publicToken: token,
         buyerName: name,
         buyerPhone: phone,
@@ -137,7 +143,7 @@ async function createOrder(db: Database, idempotencyKey: string, input: OrderInp
         quantity,
       })),
     );
-    return { token, created: true };
+    return { token, number, created: true };
   });
 }
 
@@ -171,7 +177,64 @@ async function findOrder(db: Database, token: string) {
   return { ...details, items };
 }
 
-export function orderRoutes(db: Database) {
+async function payOrder(db: Database, token: string) {
+  const now = new Date();
+  const [paid] = await db
+    .update(orders)
+    .set({ status: "paid", paidAt: now })
+    .where(
+      and(
+        eq(orders.publicToken, token),
+        eq(orders.status, "pending_payment"),
+        gt(orders.expiresAt, now),
+      ),
+    )
+    .returning({ id: orders.id });
+  if (paid) return;
+
+  const [order] = await db
+    .select({ paidAt: orders.paidAt })
+    .from(orders)
+    .where(eq(orders.publicToken, token));
+  if (!order) throw new ApiError(404, "NOT_FOUND", "Not found");
+  // Paying twice is fine, the second time changes nothing.
+  if (!order.paidAt) throw new ApiError(409, "ORDER_CLOSED", "This order can no longer be paid");
+}
+
+/** Closes orders that were not paid in time and puts their stock back. */
+export async function expireOrders(db: Database) {
+  const overdue = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(and(eq(orders.status, "pending_payment"), lte(orders.expiresAt, new Date())));
+
+  for (const { id } of overdue)
+    await db.transaction(async (tx) => {
+      // Check the status again, the order may have been paid or closed since the select.
+      const [expired] = await tx
+        .update(orders)
+        .set({ status: "expired" })
+        .where(and(eq(orders.id, id), eq(orders.status, "pending_payment")))
+        .returning({ id: orders.id });
+      if (!expired) return;
+
+      // Same order as createOrder, so the two cannot block each other forever.
+      const items = await tx
+        .select({ variantId: orderItems.variantId, quantity: orderItems.quantity })
+        .from(orderItems)
+        .where(eq(orderItems.orderId, id))
+        .orderBy(asc(orderItems.variantId));
+      for (const { variantId, quantity } of items)
+        await tx
+          .update(productVariants)
+          .set({ stock: sql`${productVariants.stock} + ${quantity}` })
+          .where(eq(productVariants.id, variantId));
+    });
+}
+
+const isToken = (value: string) => /^[\w-]{43}$/.test(value);
+
+export function orderRoutes(db: Database, paymentProvider?: "simulated") {
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -179,20 +242,38 @@ export function orderRoutes(db: Database) {
     next();
   });
 
-  router.post("/", async (req, res) => {
+  // Orders hold stock, so one visitor cannot place too many. Rejected orders do not count.
+  const orderLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    skipFailedRequests: true,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    handler: (_req, _res, next) =>
+      next(new ApiError(429, "RATE_LIMITED", "Too many orders, please try again later")),
+  });
+
+  router.post("/", orderLimit, async (req, res) => {
     const key = z.uuid().safeParse(req.get("Idempotency-Key"));
     if (!key.success)
       throw new ApiError(400, "VALIDATION_FAILED", "The Idempotency-Key header must be a UUID");
-    const { token, created } = await createOrder(db, key.data, parse(orderSchema, req.body));
-    res.status(created ? 201 : 200).json({ token });
+    const { created, ...order } = await createOrder(db, key.data, parse(orderSchema, req.body));
+    res.status(created ? 201 : 200).json(order);
   });
 
   router.get("/:token", async (req, res, next) => {
-    if (!/^[\w-]{43}$/.test(req.params.token)) return next();
+    if (!isToken(req.params.token)) return next();
     const order = await findOrder(db, req.params.token);
     if (!order) return next();
     res.json({ order });
   });
+
+  if (paymentProvider === "simulated")
+    router.post("/:token/simulated-payment", async (req, res, next) => {
+      if (!isToken(req.params.token)) return next();
+      await payOrder(db, req.params.token);
+      res.status(204).end();
+    });
 
   return router;
 }

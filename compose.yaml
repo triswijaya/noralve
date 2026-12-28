@@ -18,6 +18,8 @@ services:
     build: ./backend
     command: sh -c "node dist/db/migrate.js && node dist/db/seed.js && exec node dist/server.js"
     environment:
+      NODE_ENV: development # the simulated payment is refused in production
+      PAYMENT_PROVIDER: simulated
       DATABASE_URL: postgres://noralve:noralve@db:5432/noralve
     ports:
       - "127.0.0.1:4000:4000"

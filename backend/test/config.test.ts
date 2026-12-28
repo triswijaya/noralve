@@ -16,3 +16,9 @@ test("names the bad variable without printing its value", () => {
   expect(load).toThrow("DATABASE_URL, PORT");
   expect(load).not.toThrow("secret");
 });
+
+test("allows the simulated payment, but not in production", () => {
+  const env = { DATABASE_URL, PAYMENT_PROVIDER: "simulated" };
+  expect(loadConfig(env).paymentProvider).toBe("simulated");
+  expect(() => loadConfig({ ...env, NODE_ENV: "production" })).toThrow("not allowed in production");
+});

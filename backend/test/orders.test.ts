@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/app.js";
 import { orderItems, orders, products, productVariants } from "../src/db/schema.js";
 import { seed } from "../src/db/seed.js";
+import { expireOrders } from "../src/orders.js";
 import { startDatabase } from "./database.js";
 
 let database: Awaited<ReturnType<typeof startDatabase>>;
@@ -12,7 +13,7 @@ let app: ReturnType<typeof createApp>;
 
 beforeAll(async () => {
   database = await startDatabase();
-  app = createApp(database.db);
+  app = createApp(database.db, "simulated");
 }, 120_000);
 
 afterAll(() => database?.stop());
@@ -38,8 +39,25 @@ const oneLedge = {
   expectedTotalIdr: 24_900_000,
 };
 
-const post = (body: object, key: string = randomUUID()) =>
-  request(app).post("/api/orders").set("Idempotency-Key", key).send(body);
+// Every order comes from another address, unless the test is about the limit per visitor.
+let visitors = 0;
+const newAddress = () => `10.0.${visitors >> 8}.${visitors++ & 255}`;
+const post = (body: object, key: string = randomUUID(), address = newAddress()) =>
+  request(app)
+    .post("/api/orders")
+    .set("X-Forwarded-For", address)
+    .set("Idempotency-Key", key)
+    .send(body);
+
+const pay = (token: string) => request(app).post(`/api/orders/${token}/simulated-payment`);
+
+async function status(token: string) {
+  const res = await request(app).get(`/api/orders/${token}`).expect(200);
+  return res.body.order.status;
+}
+// Moves the payment deadline of every order to a second ago.
+const passDeadline = () =>
+  database.db.update(orders).set({ expiresAt: new Date(Date.now() - 1000) });
 
 async function stock(sku: string) {
   const [row] = await database.db
@@ -60,11 +78,12 @@ test("creates an order, takes the stock and shows it to whoever has the link", a
     buyer,
     expectedTotalIdr: 40_700_000,
   }).expect(201);
+  expect(created.body).toEqual({ token: expect.any(String), number: expect.any(String) });
 
   const res = await request(app).get(`/api/orders/${created.body.token}`).expect(200);
   expect(res.headers["cache-control"]).toBe("no-store");
   expect(res.body.order).toEqual({
-    number: expect.stringMatching(/^NRL-[2-9A-Z]{8}$/),
+    number: created.body.number,
     status: "pending_payment",
     totalIdr: 40_700_000,
     createdAt: expect.any(String),
@@ -207,4 +226,96 @@ test("stores SQL in the address as plain text", async () => {
   await post({ ...oneLedge, buyer: { ...buyer, address } }).expect(201);
   const [order] = await database.db.select().from(orders);
   expect(order!.address).toBe(address);
+});
+
+test("pays an order, and paying again changes nothing", async () => {
+  const { body } = await post(oneLedge).expect(201);
+  await pay(body.token).expect(204);
+  const [first] = await database.db.select().from(orders);
+  await pay(body.token).expect(204);
+  const [second] = await database.db.select().from(orders);
+
+  expect(await status(body.token)).toBe("paid");
+  expect(first!.paidAt).toBeInstanceOf(Date);
+  expect(second!.paidAt).toEqual(first!.paidAt);
+});
+
+test("puts the stock back once when many checks run at the same time", async () => {
+  const { body } = await post({
+    items: [
+      { sku: "NL-LDG-OAK", quantity: 1 },
+      { sku: "NL-FLD-UMB", quantity: 2 },
+    ],
+    buyer,
+    expectedTotalIdr: 40_700_000,
+  }).expect(201);
+  await passDeadline();
+
+  await Promise.all(Array.from({ length: 5 }, () => expireOrders(database.db)));
+
+  expect(await status(body.token)).toBe("expired");
+  expect(await stock("NL-LDG-OAK")).toBe(25);
+  expect(await stock("NL-FLD-UMB")).toBe(60);
+});
+
+test("leaves orders alone that are paid or still have time", async () => {
+  const waiting = await post(oneLedge).expect(201);
+  await expireOrders(database.db);
+  expect(await status(waiting.body.token)).toBe("pending_payment");
+
+  await pay(waiting.body.token).expect(204);
+  await passDeadline();
+  await expireOrders(database.db);
+  expect(await status(waiting.body.token)).toBe("paid");
+  expect(await stock("NL-LDG-OAK")).toBe(24);
+});
+
+test("refuses payment after the deadline, even before the order is closed", async () => {
+  const { body } = await post(oneLedge).expect(201);
+  await passDeadline();
+  expect((await pay(body.token).expect(409)).body.code).toBe("ORDER_CLOSED");
+
+  await expireOrders(database.db);
+  expect((await pay(body.token).expect(409)).body.code).toBe("ORDER_CLOSED");
+  expect(await status(body.token)).toBe("expired");
+});
+
+test("closes old orders while new ones come in for the same items", async () => {
+  const items = [
+    { sku: "NL-FLD-UMB", quantity: 1 },
+    { sku: "NL-LDG-OAK", quantity: 1 },
+  ];
+  const order = { items, buyer, expectedTotalIdr: 32_800_000 };
+  await Promise.all(Array.from({ length: 10 }, () => post(order).expect(201)));
+  await passDeadline();
+
+  const [, ...created] = await Promise.all([
+    expireOrders(database.db),
+    ...Array.from({ length: 10 }, () => post(order)),
+  ]);
+
+  expect(created.map((r) => r.status)).toEqual(Array(10).fill(201));
+  expect(await stock("NL-LDG-OAK")).toBe(15);
+  expect(await stock("NL-FLD-UMB")).toBe(50);
+});
+
+test("has no simulated payment unless it is turned on", async () => {
+  const { body } = await post(oneLedge).expect(201);
+  await request(createApp(database.db))
+    .post(`/api/orders/${body.token}/simulated-payment`)
+    .expect(404);
+  await pay("a".repeat(43)).expect(404);
+  expect(await status(body.token)).toBe("pending_payment");
+});
+
+test("accepts 10 orders from one visitor and refuses the next", async () => {
+  // A visitor can make up every address except the last one.
+  const from = (madeUp: number) => `198.51.100.${madeUp}, 203.0.113.5`;
+  await post({ ...oneLedge, expectedTotalIdr: 1 }, randomUUID(), from(0)).expect(409);
+  for (let i = 1; i <= 10; i++) await post(oneLedge, randomUUID(), from(i)).expect(201);
+
+  const refused = await post(oneLedge, randomUUID(), from(11)).expect(429);
+  expect(refused.body.code).toBe("RATE_LIMITED");
+  expect(await stock("NL-LDG-OAK")).toBe(15);
+  await post(oneLedge, randomUUID(), "203.0.113.6").expect(201);
 });

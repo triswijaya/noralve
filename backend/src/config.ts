@@ -3,6 +3,7 @@ import { z } from "zod";
 const schema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  PAYMENT_PROVIDER: z.enum(["simulated"]).optional(),
 });
 
 export function loadConfig(env: NodeJS.ProcessEnv) {
@@ -12,5 +13,8 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
     const names = [...new Set(result.error.issues.map((issue) => issue.path.join(".")))];
     throw new Error(`Missing or invalid environment variables: ${names.join(", ")}`);
   }
-  return { databaseUrl: result.data.DATABASE_URL, port: result.data.PORT };
+  const { DATABASE_URL, PORT, PAYMENT_PROVIDER } = result.data;
+  if (PAYMENT_PROVIDER === "simulated" && env.NODE_ENV === "production")
+    throw new Error("PAYMENT_PROVIDER=simulated is not allowed in production");
+  return { databaseUrl: DATABASE_URL, port: PORT, paymentProvider: PAYMENT_PROVIDER };
 }

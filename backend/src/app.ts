@@ -22,8 +22,10 @@ const handleError: ErrorRequestHandler = (error, _req, res, next) => {
   res.status(500).json({ code: "INTERNAL_ERROR", message: "Something went wrong" });
 };
 
-export function createApp(db: Database) {
+export function createApp(db: Database, paymentProvider?: "simulated") {
   const app = express();
+  // The last address in X-Forwarded-For comes from our own web server, the rest can be made up.
+  app.set("trust proxy", 1);
   app.use(helmet());
   app.use(express.json({ limit: "20kb" }));
 
@@ -41,7 +43,7 @@ export function createApp(db: Database) {
   });
 
   app.use("/api/products", productRoutes(db));
-  app.use("/api/orders", orderRoutes(db));
+  app.use("/api/orders", orderRoutes(db, paymentProvider));
 
   app.use((_req, res) => {
     res.status(404).json({ code: "NOT_FOUND", message: "Not found" });
