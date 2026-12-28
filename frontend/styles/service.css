@@ -75,14 +75,8 @@ input[type="checkbox"] {
 .checkout h1 {
   font-size: clamp(43px, 4.9vw, 76px);
 }
-.message {
-  white-space: pre-wrap;
-  padding: 20px;
-  background: var(--tint);
-}
 form,
 .checkout section,
-.message,
 .line,
 .summary {
   overflow-wrap: anywhere;
@@ -228,11 +222,6 @@ form,
 .payment-action p {
   color: var(--muted);
   margin: 12px 0;
-}
-.payment {
-  border-top: 1px solid var(--line);
-  margin-top: 30px;
-  padding-top: 22px;
 }
 .summary {
   padding: clamp(22px, 3vw, 48px);

@@ -296,8 +296,8 @@ export default function ProductView({
             [
               "Demo order information",
               <>
-                Prices in rupiah {m === "span" ? "cover both cabinets" : "are for one speaker"}. Orders
-                are simulated locally. No payment or shipping takes place.{" "}
+                Prices in rupiah {m === "span" ? "cover both cabinets" : "are for one speaker"}. The
+                payment is simulated and nothing is shipped.{" "}
                 <Link href="/project#demo-terms">Demo terms</Link>
               </>,
             ],

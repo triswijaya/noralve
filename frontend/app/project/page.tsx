@@ -38,9 +38,9 @@ export default function Project() {
         <Link href="/collection#compare">Compare the designs</Link>
         <h2 id="demo-terms">Demo terms</h2>
         <p>
-          The objects and their proposed features are concepts. Prices, inventory and checkout
-          outcomes are illustrative. No payment, purchase agreement, delivery or support request is
-          made.
+          The objects and their proposed features are concepts, and the prices are invented. Orders
+          are saved and take items from the demo stock, but the payment is simulated. There is no
+          purchase agreement and nothing is delivered.
         </p>
         <h2 id="accessibility">Accessibility</h2>
         <p>

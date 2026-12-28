@@ -78,13 +78,13 @@ export default function Support() {
             ],
             [
               "What happens after checkout?",
-              "An approved demo creates a receipt in this browser. No money changes hands and nothing is shipped.",
+              "You get a page with a secret link that shows your order. The items are held for 30 minutes while you pay. The payment is simulated, so no money changes hands and nothing is shipped.",
             ],
             [
               "Where are my choices stored?",
               <>
-                Your browser keeps your bag, preferred finishes, saved room and up to ten recent
-                demo receipts. <Link href="/privacy">Manage data</Link>
+                Your browser keeps your bag, preferred finishes, saved room and links to your last
+                ten orders. The store keeps the orders. <Link href="/privacy">Manage data</Link>
               </>,
             ],
           ]}
