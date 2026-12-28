@@ -42,7 +42,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run build # also checks types
 
-  # Starts everything the way the README says, then checks that prices come from the database.
+  # Starts everything the way the README says, checks that prices come from the database, then buys something.
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -51,6 +51,14 @@ jobs:
       - run: curl -sf localhost:3000/products/ledge | grep -q "Rp24.900.000"
       - run: docker compose exec -T db psql -U noralve -c "update products set price_idr = 25500000 where slug = 'ledge'"
       - run: curl -sf localhost:3000/products/ledge | grep -q "Rp25.500.000"
+      - run: |
+          token=$(curl -sf localhost:3000/api/orders \
+            -H "Content-Type: application/json" -H "Idempotency-Key: $(uuidgen)" \
+            -d '{"items":[{"sku":"NL-FLD-UMB","quantity":1}],"expectedTotalIdr":7900000,"buyer":{"name":"Alex Linden","phone":"081200000000","address":"Jl. Contoh No. 14","city":"Jakarta","postalCode":"10110"}}' \
+            | jq -r .token)
+          curl -sf "localhost:3000/orders/$token" | grep -q "Waiting for payment"
+          curl -sf -X POST "localhost:3000/api/orders/$token/simulated-payment"
+          curl -sf "localhost:3000/orders/$token" | grep -q "Your order is paid"
       - if: failure()
         run: docker compose logs
 

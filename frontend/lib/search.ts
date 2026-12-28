@@ -4,7 +4,7 @@ import { pages } from "./pages";
 type Entry = { path: string; title: string; detail: string; tags: string };
 
 const index: Entry[] = Object.entries(pages)
-  .filter(([p]) => !["/", "/checkout", "/order-confirmation"].includes(p))
+  .filter(([p]) => !["/", "/checkout"].includes(p))
   .map(([path, [title, detail]]) => {
     const m = path.split("/")[2] as Model;
     const tags = catalog[m]

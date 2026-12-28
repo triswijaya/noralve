@@ -23,21 +23,20 @@ export const pages: Record<string, [string, string]> = {
     "Product guides",
     "Explore placement, proposed connections and care for the collection.",
   ],
-  "/contact": ["Contact", "Preview a local enquiry about a Noralve object."],
-  "/checkout": ["Demo checkout", "Review your selection and simulate a guest order."],
-  "/order-confirmation": ["Demo receipt", "Revisit a local demo order."],
+  "/contact": ["Contact", "Get in touch with the maker of Noralve."],
+  "/checkout": ["Demo checkout", "Review your selection and place a guest order."],
   "/project": [
     "About this concept",
     "The design decisions behind this independent portfolio project.",
   ],
-  "/privacy": ["Privacy", "Manage your saved room, bag, finishes and local receipts."],
+  "/privacy": ["Privacy", "See what is saved, and clear the data in this browser."],
 };
 for (const m of models) {
   pages[product(m)] = [catalog[m].name, descriptions[m]];
   pages[guide(m)] = [catalog[m].name + " guide", catalog[m].placement];
 }
 
-export const isCheckout = (path: string) => ["/checkout", "/order-confirmation"].includes(path);
+export const isCheckout = (path: string) => path === "/checkout" || path.startsWith("/orders/");
 
 export function pageMetadata(path: string): Metadata {
   const [title, description] = pages[path];

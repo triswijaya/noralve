@@ -1,3 +1,4 @@
+import { apiUrl } from "./api";
 import { isModel, type Model } from "./catalog";
 
 export type Offers = {
@@ -14,8 +15,7 @@ type ApiProduct = {
 };
 
 export async function getOffers(): Promise<Offers> {
-  const api = process.env.API_URL ?? "http://localhost:4000";
-  const res = await fetch(api + "/api/products", {
+  const res = await fetch(apiUrl() + "/api/products", {
     cache: "no-store",
     signal: AbortSignal.timeout(5000),
   });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { clearAll, receipts, total } from "@/lib/storage";
+import { clearAll, savedOrders } from "@/lib/storage";
 import Dialog from "./dialog";
 import { useStore } from "./store";
 import { Link } from "./ui";
@@ -9,34 +9,33 @@ import { Link } from "./ui";
 export default function PrivacyView() {
   const { overlay, open, update, ready } = useStore(),
     [message, announce] = useState("");
-  const recent = ready ? receipts() : [];
+  const recent = ready ? savedOrders() : [];
   return (
     <section className="wrap narrow block">
-      <p className="eyebrow">Local data</p>
+      <p className="eyebrow">Your data</p>
       <h1>Privacy</h1>
       <p>
-        Your browser stores preferred finishes, bag quantities and any room you explicitly save.
-        Demo receipts contain a reference, a date and the items selected. We keep up to ten for 30
-        days, removing expired entries when you revisit.
+        When you place an order, the store saves the items, the price and the name, mobile number
+        and address you entered. They are not used for anything else. This is a demonstration, so
+        please keep the example details instead of your own.
       </p>
       <p>
-        Your contact draft and example delivery fields stay in the form while it is open. They are
-        excluded from receipts. Search terms and product choices may appear in browser history.
+        An order can only be opened with its secret link. The page shows the items and the status,
+        never the name or address.
       </p>
       <p>
-        If storage is unavailable, changes last only in the current session. A hosted copy may also
-        create ordinary web server request logs.
+        Your browser stores preferred finishes, bag quantities, any room you explicitly save and the
+        links to your last ten orders, for up to 30 days. If storage is unavailable, changes last
+        only in the current session. Search terms and product choices may appear in browser history.
       </p>
       {recent.length > 0 && (
         <section className="recent">
-          <h2>Saved demo receipts</h2>
-          {recent.map((r) => (
-            <Link key={r.id} className="choice" href={"/order-confirmation?order=" + r.id}>
+          <h2>Orders from this browser</h2>
+          {recent.map((o) => (
+            <Link key={o.token} className="choice" href={"/orders/" + o.token}>
               <span>
-                {r.id}
-                <small>
-                  {new Date(r.time).toLocaleDateString("en-GB")} · {total(r.lines)}
-                </small>
+                {o.number}
+                <small>{new Date(o.time).toLocaleDateString("en-GB")}</small>
               </span>
             </Link>
           ))}
@@ -50,8 +49,8 @@ export default function PrivacyView() {
       {overlay === "clear" && (
         <Dialog title="Clear local data?">
           <p>
-            This removes your bag, saved room, finish choices and all demo receipts for this
-            edition. Browser history is separate.
+            This removes your bag, saved room, finish choices and the links to your orders from this
+            browser. The orders themselves stay in the store.
           </p>
           <button
             className="primary"

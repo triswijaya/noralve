@@ -37,7 +37,7 @@ export default function Header() {
     return (
       <header className="head compact">
         <Logo />
-        <span>Demo checkout</span>
+        <span>{path === "/checkout" ? "Demo checkout" : "Your order"}</span>
         {path === "/checkout" ? (
           <button onClick={() => open("bag")}>Return to bag</button>
         ) : (

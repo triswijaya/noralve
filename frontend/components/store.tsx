@@ -27,13 +27,15 @@ export default function StoreProvider({
   offers: Offers;
   children: ReactNode;
 }) {
-  const [cart, setCart] = useState<Item[]>([]);
+  const [saved, setSaved] = useState<unknown>([]);
+  // Follows the offers, so an item that sells out also leaves the bag.
+  const cart = normalize(saved, offers.available);
   const [ready, setReady] = useState(false);
   const [overlay, show] = useState<Overlay>(null);
   const trigger = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const sync = () => setCart(normalize(read("bag"), offers.available));
+    const sync = () => setSaved(read("bag"));
     const close = () => show(null);
     sync();
     setReady(true);
@@ -48,7 +50,7 @@ export default function StoreProvider({
   function update(next: Item | Item[]) {
     const items = change(cart, next, offers.available);
     write("bag", items);
-    setCart(items);
+    setSaved(items);
   }
 
   function open(next: Overlay) {

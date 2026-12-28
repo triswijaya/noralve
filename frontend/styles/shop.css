@@ -437,3 +437,6 @@ td {
     margin: 6px 0;
   }
 }
+.checkout :is(section, .payment-action) p[role="alert"] {
+  color: #923c27;
+}

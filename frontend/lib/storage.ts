@@ -9,7 +9,7 @@ export type Line = Item & {
   price: number;
   model: Model;
 };
-export type Receipt = { id: string; time: number; lines: Line[] };
+export type SavedOrder = { token: string; number: string; time: number };
 export const skus = new Map<string, { m: Model; f: Finish }>();
 for (const m of models) for (const f of catalog[m].finishes) skus.set(f.sku, { m, f });
 export function normalize(raw: unknown, available: string[]): Item[] {
@@ -84,46 +84,25 @@ export function clearAll() {
   }
 }
 
-export function receipts(): Receipt[] {
+/** Links to orders placed in this browser, up to ten from the last 30 days. */
+export function savedOrders(): SavedOrder[] {
   const data = read("orders"),
     now = Date.now();
   const valid = Array.isArray(data)
     ? data
         .filter(
-          (r) =>
-            /^NL-DEMO-[A-F0-9]{12}$/.test(r?.id) &&
-            Number.isInteger(r.time) &&
-            r.time <= now &&
-            now - r.time < 30 * 86400000 &&
-            Array.isArray(r.lines) &&
-            r.lines.length > 0 &&
-            r.lines.every(
-              (l: Line) =>
-                l &&
-                skus.get(l.sku)?.m === l.model &&
-                models.includes(l.model) &&
-                Number.isSafeInteger(l.qty) &&
-                l.qty > 0 &&
-                l.qty <= maxPerItem &&
-                Number.isSafeInteger(l.price) &&
-                l.price > 0 &&
-                typeof l.name === "string" &&
-                typeof l.finish === "string",
-            ),
+          (o) =>
+            /^[\w-]{43}$/.test(o?.token) &&
+            typeof o.number === "string" &&
+            Number.isInteger(o.time) &&
+            now - o.time < 30 * 86400000,
         )
         .slice(0, 10)
     : [];
   if (data && JSON.stringify(valid) !== JSON.stringify(data)) write("orders", valid);
   return valid;
 }
-export function complete(cart: Item[], prices: Offers["prices"]) {
-  const id =
-    "NL-DEMO-" +
-    Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => x.toString(16).padStart(2, "0"))
-      .join("")
-      .toUpperCase();
-  const receipt = { id, time: Date.now(), lines: priced(cart, prices) };
-  write("orders", [receipt, ...receipts()].slice(0, 10));
-  write("bag", []);
-  return id;
+export function saveOrder({ token, number }: { token: string; number: string }) {
+  const others = savedOrders().filter((o) => o.token !== token);
+  write("orders", [{ token, number, time: Date.now() }, ...others].slice(0, 10));
 }
