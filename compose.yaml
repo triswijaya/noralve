@@ -20,6 +20,7 @@ services:
     environment:
       NODE_ENV: development # the simulated payment is refused in production
       PAYMENT_PROVIDER: simulated
+      VISITOR_LOGIN: "true"
       DATABASE_URL: postgres://noralve:noralve@db:5432/noralve
     ports:
       - "127.0.0.1:4000:4000"

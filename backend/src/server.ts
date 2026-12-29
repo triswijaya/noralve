@@ -1,7 +1,8 @@
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { connect } from "./db/client.js";
-import { expireOrders } from "./orders.js";
+import { logError } from "./errors.js";
+import { expireOrders, removeOldBuyers } from "./orders.js";
 
 function readConfig() {
   try {
@@ -23,14 +24,16 @@ const server = createApp(db, config).listen(config.port, (error) => {
   console.log(`API running on http://localhost:${config.port}`);
 });
 
-const closeUnpaidOrders = () =>
-  expireOrders(db).catch((error) => console.error("Could not close unpaid orders", error));
-void closeUnpaidOrders();
-const expiryTimer = setInterval(closeUnpaidOrders, 60_000);
+function everyMinute() {
+  expireOrders(db).catch(logError);
+  removeOldBuyers(db).catch(logError);
+}
+everyMinute();
+const timer = setInterval(everyMinute, 60_000);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
-    clearInterval(expiryTimer);
+    clearInterval(timer);
     server.close(async () => {
       await close();
       process.exit(0);

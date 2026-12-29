@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { saveAdmin } from "../src/admin-session.js";
+import { saveAdmin, type Role } from "../src/admin-session.js";
 import { createApp } from "../src/app.js";
 import {
   adminUsers,
@@ -16,7 +16,6 @@ import {
 import { seed } from "../src/db/seed.js";
 import { startDatabase } from "./database.js";
 
-type Role = "owner" | "staff";
 let database: Awaited<ReturnType<typeof startDatabase>>;
 let app: ReturnType<typeof createApp>;
 const passwords = {} as Record<Role, string>;
@@ -36,7 +35,7 @@ afterAll(() => database?.stop());
 
 beforeEach(async () => {
   const { db } = database;
-  app = createApp(db, { paymentProvider: "simulated" });
+  app = createApp(db, { paymentProvider: "simulated", visitorLogin: true });
   const tables = [auditLogs, sessions, adminUsers, orderItems, orders, productVariants, products];
   for (const table of tables) await db.delete(table);
   await seed(db);
@@ -45,6 +44,8 @@ beforeEach(async () => {
     const res = await login(`${role}@noralve.test`, passwords[role]).expect(204);
     cookies[role] = res.get("Set-Cookie")![0]!.split(";")[0]!;
   }
+  const visitor = await request(app).post("/api/admin/session/visitor").expect(204);
+  cookies.viewer = visitor.get("Set-Cookie")![0]!.split(";")[0]!;
 });
 
 const as = (role: Role) => ({
@@ -85,7 +86,10 @@ test("logs in with a protected cookie and keeps only a hash of it", async () => 
   const token = cookie!.split(";")[0]!.split("=")[1]!;
   const stored = JSON.stringify(await database.db.select().from(sessions));
   expect(stored).not.toContain(token);
-  const [admin] = await database.db.select().from(adminUsers);
+  const [admin] = await database.db
+    .select()
+    .from(adminUsers)
+    .where(eq(adminUsers.email, "owner@noralve.test"));
   expect(admin!.passwordHash).toMatch(/^\$argon2id\$/);
 });
 
@@ -120,15 +124,16 @@ test("ends the session on logout, after 8 hours and on a new password", async ()
 });
 
 test.each([
-  ["GET", "/orders", undefined, 200, 200],
-  ["GET", "/orders/NUMBER", undefined, 200, 200],
-  ["POST", "/orders/NUMBER/ship", { trackingNumber: "JNE-12345" }, 204, 204],
-  ["POST", "/orders/NUMBER/complete", undefined, 409, 409],
-  ["GET", "/products", undefined, 200, 200],
-  ["PATCH", "/products/ledge", { priceIdr: 1, active: true }, 403, 204],
-  ["POST", "/variants/NL-LDG-OAK/stock", { change: 1, reason: "Count" }, 403, 204],
-  ["GET", "/activity", undefined, 403, 200],
-] as const)("%s %s follows the role", async (method, path, body, staff, owner) => {
+  ["GET", "/summary", undefined, 200, 200, 200],
+  ["GET", "/orders", undefined, 200, 200, 200],
+  ["GET", "/orders/NUMBER", undefined, 200, 200, 200],
+  ["POST", "/orders/NUMBER/ship", { trackingNumber: "JNE-12345" }, 403, 204, 204],
+  ["POST", "/orders/NUMBER/complete", undefined, 403, 409, 409],
+  ["GET", "/products", undefined, 200, 200, 200],
+  ["PATCH", "/products/ledge", { priceIdr: 1, active: true }, 403, 403, 204],
+  ["POST", "/variants/NL-LDG-OAK/stock", { change: 1, reason: "Count" }, 403, 403, 204],
+  ["GET", "/activity", undefined, 200, 403, 200],
+] as const)("%s %s follows the role", async (method, path, body, viewer, staff, owner) => {
   const send = async (cookie: string) => {
     const url = "/api/admin" + path.replace("NUMBER", (await placeOrder({ pay: true })).number);
     const verb = method.toLowerCase() as "get" | "post" | "patch";
@@ -136,6 +141,7 @@ test.each([
   };
   expect(await send("")).toBe(401);
   expect(await send("noralve_admin=" + "a".repeat(43))).toBe(401);
+  expect(await send(cookies.viewer)).toBe(viewer);
   expect(await send(cookies.staff)).toBe(staff);
   expect(await send(cookies.owner)).toBe(owner);
 });
@@ -237,4 +243,47 @@ test("adds and removes stock with a reason, never below zero", async () => {
   expect(variant!.stock).toBe(26);
   const logs = await database.db.select().from(auditLogs);
   expect(logs.map((l) => l.note)).toEqual(["Stock count", "Stock count"]);
+});
+
+test("hides buyer details and admin emails from visitors", async () => {
+  const { number } = await placeOrder({ pay: true });
+  await as("staff").post(`/orders/${number}/ship`, { trackingNumber: "JNE-12345" }).expect(204);
+
+  const answers = await Promise.all(
+    ["/orders", `/orders/${number}`, "/activity"].map((path) => as("viewer").get(path).expect(200)),
+  );
+  const seen = JSON.stringify(answers.map((a) => a.body));
+  expect(seen).toContain(number);
+  for (const secret of ["Linden", "0812", "Contoh", "10110", "staff@"])
+    expect(seen).not.toContain(secret);
+  expect(answers[0]!.body.orders[0].buyerName).toBe("A***");
+});
+
+test("has no visitor login unless it is turned on, and never lets a visitor become owner", async () => {
+  const closed = createApp(database.db);
+  await request(closed).get("/api/admin/session/visitor").expect(401);
+  await request(closed).post("/api/admin/session/visitor").expect(401);
+
+  await saveAdmin(database.db, "visitor@noralve.test", "owner");
+  const res = await request(app).post("/api/admin/session/visitor").expect(204);
+  cookies.viewer = res.get("Set-Cookie")![0]!.split(";")[0]!;
+  expect((await as("viewer").get("/session").expect(200)).body.role).toBe("viewer");
+});
+
+test("sums up what needs attention", async () => {
+  await placeOrder();
+  await placeOrder({ pay: true });
+  const { number } = await placeOrder({ pay: true });
+  await as("staff").post(`/orders/${number}/ship`, { trackingNumber: "JNE-12345" }).expect(204);
+  await placeOrder({ pay: true });
+  const [latest] = await database.db.select().from(orders).orderBy(desc(orders.id)).limit(1);
+  const longAgo = new Date(Date.now() - 31 * 86_400_000);
+  await database.db.update(orders).set({ paidAt: longAgo }).where(eq(orders.id, latest!.id));
+
+  const { body } = await as("viewer").get("/summary").expect(200);
+  expect(body).toEqual({
+    toShip: 2,
+    lowStock: [{ sku: "NL-FLD-CHK", productName: "Fold", finishName: "Chalk", stock: 0 }],
+    sales: { orders: 2, totalIdr: 49_800_000 },
+  });
 });

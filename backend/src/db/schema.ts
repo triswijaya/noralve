@@ -60,11 +60,12 @@ export const orders = pgTable(
     // The buyer opens the order with this. It must never be guessable.
     publicToken: text("public_token").notNull().unique(),
     status: orderStatus().notNull().default("pending_payment"),
-    buyerName: text("buyer_name").notNull(),
-    buyerPhone: text("buyer_phone").notNull(),
-    address: text().notNull(),
-    city: text().notNull(),
-    postalCode: text("postal_code").notNull(),
+    // Empty once the order is 30 days old.
+    buyerName: text("buyer_name"),
+    buyerPhone: text("buyer_phone"),
+    address: text(),
+    city: text(),
+    postalCode: text("postal_code"),
     totalIdr: bigint("total_idr", { mode: "number" }).notNull(),
     idempotencyKey: text("idempotency_key").notNull().unique(),
     requestHash: text("request_hash").notNull(),
@@ -99,7 +100,7 @@ export const orderItems = pgTable(
   ],
 );
 
-export const adminRole = pgEnum("admin_role", ["owner", "staff"]);
+export const adminRole = pgEnum("admin_role", ["owner", "staff", "viewer"]);
 
 export const adminUsers = pgTable("admin_users", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),

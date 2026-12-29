@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lte, sql, sum } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 import { requireAdmin, sessionRoutes, type Admin } from "./admin-session.js";
@@ -16,6 +16,8 @@ import { ApiError } from "./errors.js";
 import { line, parse } from "./validation.js";
 
 const PAGE_SIZE = 20;
+const LOW_STOCK = 5;
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 const orderQuery = z.strictObject({
   status: z.enum(orderStatus.enumValues).optional(),
@@ -45,11 +47,15 @@ const stockSchema = z.strictObject({
 
 const notFound = () => new ApiError(404, "NOT_FOUND", "Not found");
 
+/** Keeps the first letter, so a viewer can still tell rows apart. */
+const mask = (text: string | null) => text && [...text][0] + "***";
+
 type OrderStatus = (typeof orderStatus.enumValues)[number];
 
-export function adminRoutes(db: Database, secureCookie: boolean) {
+export function adminRoutes(db: Database, secureCookie: boolean, visitorLogin: boolean) {
   const router = Router();
   const owner = requireAdmin(db, "owner");
+  const staff = requireAdmin(db, "owner", "staff");
 
   router.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
@@ -60,8 +66,32 @@ export function adminRoutes(db: Database, secureCookie: boolean) {
     next();
   });
 
-  router.use("/session", sessionRoutes(db, secureCookie));
+  router.use("/session", sessionRoutes(db, secureCookie, visitorLogin));
   router.use(requireAdmin(db));
+
+  router.get("/summary", async (_req, res) => {
+    const toShip = await db.$count(orders, eq(orders.status, "paid"));
+    const lowStock = await db
+      .select({
+        sku: productVariants.sku,
+        productName: products.name,
+        finishName: productVariants.finishName,
+        stock: productVariants.stock,
+      })
+      .from(productVariants)
+      .innerJoin(products, eq(products.id, productVariants.productId))
+      .where(and(eq(products.active, true), lte(productVariants.stock, LOW_STOCK)))
+      .orderBy(asc(productVariants.stock), asc(productVariants.id));
+    const [sales] = await db
+      .select({ orders: count(), totalIdr: sum(orders.totalIdr).mapWith(Number) })
+      .from(orders)
+      .where(gte(orders.paidAt, new Date(Date.now() - THIRTY_DAYS_MS)));
+    res.json({
+      toShip,
+      lowStock,
+      sales: { orders: sales!.orders, totalIdr: sales!.totalIdr ?? 0 },
+    });
+  });
 
   router.get("/orders", async (req, res) => {
     const { status, search, page } = parse(orderQuery, req.query);
@@ -84,7 +114,13 @@ export function adminRoutes(db: Database, secureCookie: boolean) {
       .orderBy(desc(orders.id))
       .limit(PAGE_SIZE + 1)
       .offset((page - 1) * PAGE_SIZE);
-    res.json({ orders: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE });
+    const viewer = res.locals.admin.role === "viewer";
+    res.json({
+      orders: rows
+        .slice(0, PAGE_SIZE)
+        .map((o) => (viewer ? { ...o, buyerName: mask(o.buyerName) } : o)),
+      hasMore: rows.length > PAGE_SIZE,
+    });
   });
 
   router.get("/orders/:number", async (req, res) => {
@@ -105,6 +141,9 @@ export function adminRoutes(db: Database, secureCookie: boolean) {
       .where(eq(orderItems.orderId, row.id))
       .orderBy(asc(orderItems.id));
     const { id, publicToken, idempotencyKey, requestHash, ...order } = row;
+    if (res.locals.admin.role === "viewer")
+      for (const key of ["buyerName", "buyerPhone", "address", "postalCode"] as const)
+        order[key] = mask(order[key]);
     res.json({ order: { ...order, items } });
   });
 
@@ -135,7 +174,7 @@ export function adminRoutes(db: Database, secureCookie: boolean) {
     });
   }
 
-  router.post("/orders/:number/ship", async (req, res) => {
+  router.post("/orders/:number/ship", staff, async (req, res) => {
     const { trackingNumber } = parse(shipSchema, req.body);
     await moveOrder(res.locals.admin, parse(line(20), req.params.number), "paid", {
       status: "shipped",
@@ -144,7 +183,7 @@ export function adminRoutes(db: Database, secureCookie: boolean) {
     res.status(204).end();
   });
 
-  router.post("/orders/:number/complete", async (req, res) => {
+  router.post("/orders/:number/complete", staff, async (req, res) => {
     await moveOrder(res.locals.admin, parse(line(20), req.params.number), "shipped", {
       status: "completed",
     });
@@ -212,7 +251,7 @@ export function adminRoutes(db: Database, secureCookie: boolean) {
     res.status(204).end();
   });
 
-  router.get("/activity", owner, async (_req, res) => {
+  router.get("/activity", requireAdmin(db, "owner", "viewer"), async (_req, res) => {
     const activity = await db
       .select({
         id: auditLogs.id,
@@ -228,7 +267,10 @@ export function adminRoutes(db: Database, secureCookie: boolean) {
       .innerJoin(adminUsers, eq(adminUsers.id, auditLogs.adminUserId))
       .orderBy(desc(auditLogs.id))
       .limit(100);
-    res.json({ activity });
+    const viewer = res.locals.admin.role === "viewer";
+    res.json({
+      activity: viewer ? activity.map((a) => ({ ...a, email: mask(a.email) })) : activity,
+    });
   });
 
   return router;

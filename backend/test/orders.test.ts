@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { inspect } from "node:util";
+import { eq, sql } from "drizzle-orm";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { orderItems, orders, products, productVariants } from "../src/db/schema.js";
 import { seed } from "../src/db/seed.js";
-import { expireOrders } from "../src/orders.js";
+import { expireOrders, removeOldBuyers } from "../src/orders.js";
 import { startDatabase } from "./database.js";
 
 let database: Awaited<ReturnType<typeof startDatabase>>;
@@ -319,4 +320,47 @@ test("accepts 10 orders from one visitor and refuses the next", async () => {
   expect(refused.body.code).toBe("RATE_LIMITED");
   expect(await stock("NL-LDG-OAK")).toBe(15);
   await post(oneLedge, randomUUID(), "203.0.113.6").expect(201);
+});
+
+test("removes the buyer after 30 days and keeps the order", async () => {
+  const old = await post(oneLedge).expect(201);
+  const recent = await post(oneLedge).expect(201);
+  const age = (number: string, days: number) =>
+    database.db
+      .update(orders)
+      .set({ createdAt: new Date(Date.now() - days * 86_400_000) })
+      .where(eq(orders.number, number));
+  await age(old.body.number, 30);
+  await age(recent.body.number, 29);
+
+  await removeOldBuyers(database.db);
+
+  const rows = await database.db.select().from(orders).orderBy(orders.id);
+  expect(rows[0]).toMatchObject({
+    buyerName: null,
+    buyerPhone: null,
+    address: null,
+    city: null,
+    postalCode: null,
+    requestHash: "",
+    totalIdr: 24_900_000,
+  });
+  expect(rows[1]).toMatchObject({ buyerName: buyer.name, address: buyer.address });
+  const res = await request(app).get(`/api/orders/${old.body.token}`).expect(200);
+  expect(res.body.order.items).toHaveLength(1);
+});
+
+test("keeps the buyer out of the error log", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  await database.db.execute(sql`alter table orders add constraint broken check (city <> 'Jakarta')`);
+  try {
+    await post(oneLedge).expect(500, { code: "INTERNAL_ERROR", message: "Something went wrong" });
+    const logged = inspect(log.mock.calls, { depth: null });
+    expect(logged).toContain("broken");
+    for (const secret of [buyer.name, buyer.phone, buyer.address])
+      expect(logged).not.toContain(secret);
+  } finally {
+    await database.db.execute(sql`alter table orders drop constraint broken`);
+    log.mockRestore();
+  }
 });

@@ -3,7 +3,7 @@ import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
 import { adminRoutes } from "./admin.js";
 import type { Database } from "./db/client.js";
-import { ApiError } from "./errors.js";
+import { ApiError, logError } from "./errors.js";
 import { orderRoutes } from "./orders.js";
 import { productRoutes } from "./products.js";
 
@@ -19,13 +19,17 @@ const handleError: ErrorRequestHandler = (error, _req, res, next) => {
     res.status(error.status).json({ code: "BAD_REQUEST", message: "Invalid request" });
     return;
   }
-  console.error(error);
+  logError(error);
   res.status(500).json({ code: "INTERNAL_ERROR", message: "Something went wrong" });
 };
 
-type Options = { paymentProvider?: "simulated"; secureCookie?: boolean };
+type Options = {
+  paymentProvider?: "simulated";
+  secureCookie?: boolean;
+  visitorLogin?: boolean;
+};
 
-export function createApp(db: Database, { paymentProvider, secureCookie = true }: Options = {}) {
+export function createApp(db: Database, { paymentProvider, secureCookie = true, visitorLogin = false }: Options = {}) {
   const app = express();
   // The last address in X-Forwarded-For comes from our own web server, the rest can be made up.
   app.set("trust proxy", 1);
@@ -47,7 +51,7 @@ export function createApp(db: Database, { paymentProvider, secureCookie = true }
 
   app.use("/api/products", productRoutes(db));
   app.use("/api/orders", orderRoutes(db, paymentProvider));
-  app.use("/api/admin", adminRoutes(db, secureCookie));
+  app.use("/api/admin", adminRoutes(db, secureCookie, visitorLogin));
 
   app.use((_req, res) => {
     res.status(404).json({ code: "NOT_FOUND", message: "Not found" });

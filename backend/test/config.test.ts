@@ -4,7 +4,11 @@ import { loadConfig } from "../src/config.js";
 const DATABASE_URL = "postgres://user:secret@localhost:5432/noralve";
 
 test("uses port 4000 by default", () => {
-  expect(loadConfig({ DATABASE_URL })).toMatchObject({ databaseUrl: DATABASE_URL, port: 4000 });
+  expect(loadConfig({ DATABASE_URL })).toMatchObject({
+    databaseUrl: DATABASE_URL,
+    port: 4000,
+    visitorLogin: false,
+  });
 });
 
 test("refuses to start without a database", () => {

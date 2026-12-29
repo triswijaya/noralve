@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
-import { and, asc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
@@ -9,6 +9,7 @@ import { ApiError } from "./errors.js";
 import { line, parse } from "./validation.js";
 
 const PAYMENT_WINDOW_MS = 30 * 60 * 1000;
+const KEEP_BUYER_MS = 30 * 24 * 60 * 60 * 1000;
 
 const orderSchema = z.strictObject({
   items: z
@@ -216,6 +217,27 @@ export async function expireOrders(db: Database) {
           .set({ stock: sql`${productVariants.stock} + ${quantity}` })
           .where(eq(productVariants.id, variantId));
     });
+}
+
+/** Removes who bought what after 30 days. The items and the total stay for the reports. */
+export async function removeOldBuyers(db: Database) {
+  await db
+    .update(orders)
+    // The hash is made from the buyer's details, so it goes too.
+    .set({
+      buyerName: null,
+      buyerPhone: null,
+      address: null,
+      city: null,
+      postalCode: null,
+      requestHash: "",
+    })
+    .where(
+      and(
+        isNotNull(orders.buyerName),
+        lte(orders.createdAt, new Date(Date.now() - KEEP_BUYER_MS)),
+      ),
+    );
 }
 
 const isToken = (value: string) => /^[\w-]{43}$/.test(value);
