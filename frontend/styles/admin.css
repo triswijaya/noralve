@@ -1,0 +1,180 @@
+.admin {
+  font-size: 0.95rem;
+}
+.admin h1 {
+  font-size: 2.2rem;
+  margin: 12px 0 20px;
+}
+.admin h2 {
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+  margin-bottom: 12px;
+}
+.admin #main,
+.admin-head {
+  width: min(1200px, 100% - 44px);
+  margin-inline: auto;
+}
+.admin #main {
+  padding-block: 28px 80px;
+}
+.admin-head,
+.admin-head nav,
+.admin-head > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+}
+.admin-head {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.admin-head .logo {
+  width: 120px;
+}
+.admin-head nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.admin-head nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.admin-head > div {
+  margin-left: auto;
+  color: var(--muted);
+}
+.admin label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.admin :is(input:not([type="checkbox"]), select) {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px solid #9e998f;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 1rem;
+}
+.admin .action {
+  padding: 8px 20px;
+  background: var(--deep);
+  color: var(--white);
+}
+.admin .action:hover:enabled {
+  background: #46473c;
+}
+.admin p[role="alert"] {
+  color: #923c27;
+}
+.login {
+  width: min(360px, 100% - 44px);
+  margin: 14vh auto;
+}
+.login form,
+.columns form {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  margin-top: 16px;
+}
+.login label,
+.columns label {
+  width: 100%;
+}
+.filters,
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.filters {
+  margin-bottom: 24px;
+}
+.inline p {
+  width: 100%;
+}
+.inline .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+.scroll {
+  overflow-x: auto;
+}
+.admin table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.admin :is(th, td) {
+  padding: 12px 16px 12px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.admin th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.admin td:not(:has(div)) {
+  overflow-wrap: break-word;
+}
+.admin td .quiet {
+  min-height: 0;
+  white-space: nowrap;
+}
+.admin .number {
+  padding-right: 0;
+  padding-left: 16px;
+  text-align: right;
+  white-space: nowrap;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 32px;
+  margin-bottom: 40px;
+  overflow-wrap: anywhere;
+}
+.product {
+  padding-block: 28px;
+  border-top: 1px solid var(--line);
+}
+.variant {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2.6fr;
+  gap: 12px 24px;
+  margin-top: 24px;
+}
+.variant > p {
+  margin: 0;
+  padding-top: 26px;
+}
+@media (max-width: 720px) {
+  .admin-head > div {
+    margin-left: 0;
+  }
+  .variant {
+    grid-template-columns: 1fr 1fr;
+  }
+  .variant > p {
+    padding-top: 0;
+  }
+  .variant form {
+    grid-column: 1 / -1;
+  }
+}

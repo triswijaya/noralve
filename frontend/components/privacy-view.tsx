@@ -16,12 +16,12 @@ export default function PrivacyView() {
       <h1>Privacy</h1>
       <p>
         When you place an order, the store saves the items, the price and the name, mobile number
-        and address you entered. They are not used for anything else. This is a demonstration, so
-        please keep the example details instead of your own.
+        and address you entered. The people who run the store see them to handle the order. This is a
+        demonstration, so please keep the example details instead of your own.
       </p>
       <p>
-        An order can only be opened with its secret link. The page shows the items and the status,
-        never the name or address.
+        You open your order with a secret link. That page shows the items and the status, never the
+        name or address.
       </p>
       <p>
         Your browser stores preferred finishes, bag quantities, any room you explicitly save and the

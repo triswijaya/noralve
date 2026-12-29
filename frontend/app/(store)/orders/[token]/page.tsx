@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Summary } from "@/components/order";
 import { PayButton, PrintButton } from "@/components/order-actions";
 import { Link } from "@/components/ui";
-import { getOrder, type OrderStatus } from "@/lib/orders";
+import { getOrder, wib, type OrderStatus } from "@/lib/orders";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
 
@@ -28,11 +28,6 @@ export default async function Page({ params }: PageProps<"/orders/[token]">) {
   if (!order) notFound();
 
   const [title, text] = texts[order.status];
-  const deadline = order.expiresAt.toLocaleString("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Jakarta",
-  });
   return (
     <div className="wrap block checkout receipt">
       <section>
@@ -43,10 +38,11 @@ export default async function Page({ params }: PageProps<"/orders/[token]">) {
         </div>
         {order.status === "pending_payment" && (
           <>
-            <p>Pay before {deadline} WIB.</p>
+            <p>Pay before {wib(order.expiresAt)}.</p>
             <PayButton token={token} />
           </>
         )}
+        {order.trackingNumber && <p>Tracking number: {order.trackingNumber}</p>}
         <p>Only people with the link to this page can see the order. Keep it if you need it later.</p>
         <PrintButton />
         <br />

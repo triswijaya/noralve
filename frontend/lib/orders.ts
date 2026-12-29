@@ -4,18 +4,28 @@ import { skus, type Line } from "./storage";
 export type OrderStatus =
   "pending_payment" | "paid" | "expired" | "cancelled" | "shipped" | "completed";
 
+export type OrderItem = {
+  sku: string;
+  productName: string;
+  finishName: string;
+  unitPriceIdr: number;
+  quantity: number;
+};
+
 type ApiOrder = {
   number: string;
   status: OrderStatus;
   expiresAt: string;
-  items: {
-    sku: string;
-    productName: string;
-    finishName: string;
-    unitPriceIdr: number;
-    quantity: number;
-  }[];
+  trackingNumber: string | null;
+  items: OrderItem[];
 };
+
+export const wib = (time: string | Date) =>
+  new Date(time).toLocaleString("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  }) + " WIB";
 
 export async function getOrder(token: string) {
   if (!/^[\w-]{43}$/.test(token)) return null;
@@ -39,5 +49,5 @@ export async function getOrder(token: string) {
     price: item.unitPriceIdr,
     model: skus.get(item.sku)!.m,
   }));
-  return { number: order.number, status, expiresAt, lines };
+  return { number: order.number, status, expiresAt, lines, trackingNumber: order.trackingNumber };
 }
