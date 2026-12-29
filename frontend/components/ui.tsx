@@ -49,19 +49,32 @@ export function Link({
     </NextLink>
   );
 }
+function Wordmark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 181 23">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="square"
+        d="M2 21V2l16 19V2M47 11.5c0 5.7-3.5 9.5-9.4 9.5S28 17.2 28 11.5 31.7 2 37.6 2 47 5.8 47 11.5ZM58 21V2h10c4.1 0 6.7 2.2 6.7 5.6s-2.6 5.5-6.7 5.5H58m9.4 0 8.2 7.9M86 21 94.5 2 103 21m-13.4-7.9h9.8M114 2v19h14M134 2l8.4 19L151 2M179 2h-17v19h17m-17-9.6h14.2"
+      />
+    </svg>
+  );
+}
 export function Logo() {
   return (
     <Link href="/" label="Noralve home" className="logo">
-      <svg aria-hidden="true" viewBox="0 0 181 23">
-        <path
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.25"
-          strokeLinecap="square"
-          d="M2 21V2l16 19V2M47 11.5c0 5.7-3.5 9.5-9.4 9.5S28 17.2 28 11.5 31.7 2 37.6 2 47 5.8 47 11.5ZM58 21V2h10c4.1 0 6.7 2.2 6.7 5.6s-2.6 5.5-6.7 5.5H58m9.4 0 8.2 7.9M86 21 94.5 2 103 21m-13.4-7.9h9.8M114 2v19h14M134 2l8.4 19L151 2M179 2h-17v19h17m-17-9.6h14.2"
-        />
-      </svg>
+      <Wordmark />
     </Link>
+  );
+}
+/** Loads the store from the start, because the admin and the store have different styles. */
+export function AdminLogo() {
+  return (
+    <a href="/" aria-label="Go to the store" className="logo">
+      <Wordmark />
+    </a>
   );
 }
 export function FAQ({ rows }: { rows: [string, ReactNode][] }) {

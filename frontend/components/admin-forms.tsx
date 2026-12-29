@@ -73,6 +73,22 @@ export function LoginForm() {
   );
 }
 
+export function VisitorButton() {
+  const { send, busy, status } = useSend();
+  return (
+    <>
+      {status}
+      <button
+        className="quiet"
+        disabled={busy}
+        onClick={() => send("POST", "/session/visitor", undefined, () => openPage("/admin"))}
+      >
+        Look around as a visitor
+      </button>
+    </>
+  );
+}
+
 export function LogoutButton() {
   const { send, busy } = useSend();
   return (

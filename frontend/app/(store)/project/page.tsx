@@ -1,6 +1,6 @@
 import { pageMetadata } from "@/lib/pages";
 import Photo from "@/components/photo";
-import { Link } from "@/components/ui";
+import { Icon, Link } from "@/components/ui";
 
 export const metadata = pageMetadata("/project");
 
@@ -36,6 +36,15 @@ export default function Project() {
           a rear view, then compare the three objects at the same scale.
         </p>
         <Link href="/collection#compare">Compare the designs</Link>
+        <h2>Behind the store</h2>
+        <p>
+          The store has an admin where orders are shipped, prices and stock are changed, and every
+          change is written down. You can look around there without an account.
+        </p>
+        <a className="text-link" href="/admin/login">
+          Open the admin
+          <Icon />
+        </a>
         <h2 id="demo-terms">Demo terms</h2>
         <p>
           The objects and their proposed features are concepts, and the prices are invented. Orders

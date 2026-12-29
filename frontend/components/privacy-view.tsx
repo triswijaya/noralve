@@ -16,8 +16,9 @@ export default function PrivacyView() {
       <h1>Privacy</h1>
       <p>
         When you place an order, the store saves the items, the price and the name, mobile number
-        and address you entered. The people who run the store see them to handle the order. This is a
-        demonstration, so please keep the example details instead of your own.
+        and address you entered. The people who run the store see them to handle the order. After 30
+        days they are removed, and only the items and the price stay. This is a demonstration, so
+        please keep the example details instead of your own.
       </p>
       <p>
         You open your order with a secret link. That page shows the items and the status, never the

@@ -9,10 +9,17 @@ export const metadata: Metadata = { title: "Orders" };
 type Row = {
   number: string;
   status: OrderStatus;
-  buyerName: string;
-  city: string;
+  // Empty when the order is older than 30 days.
+  buyerName: string | null;
+  city: string | null;
   totalIdr: number;
   createdAt: string;
+};
+
+type Summary = {
+  toShip: number;
+  lowStock: { sku: string; productName: string; finishName: string; stock: number }[];
+  sales: { orders: number; totalIdr: number };
 };
 
 export default async function Page({ searchParams }: PageProps<"/admin">) {
@@ -28,13 +35,43 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
     if (to > 1) query.set("page", String(to));
     return query.size ? "?" + query : "";
   };
-  const { orders, hasMore } = await adminGet<{ orders: Row[]; hasMore: boolean }>(
-    "/orders" + address(page),
-  );
+  const [{ orders, hasMore }, { toShip, lowStock, sales }] = await Promise.all([
+    adminGet<{ orders: Row[]; hasMore: boolean }>("/orders" + address(page)),
+    adminGet<Summary>("/summary"),
+  ]);
 
   return (
     <>
       <h1>Orders</h1>
+      <div className="overview">
+        <section>
+          <h2>{toShip}</h2>
+          <p>
+            <Link href="/admin?status=paid" className="quiet">
+              To be shipped
+            </Link>
+          </p>
+        </section>
+        <section>
+          <h2>{money(sales.totalIdr)}</h2>
+          <p>
+            Sold in the last 30 days, {sales.orders} {sales.orders === 1 ? "order" : "orders"}
+          </p>
+        </section>
+        <section>
+          <h2>{lowStock.length}</h2>
+          <p>
+            <Link href="/admin/products" className="quiet">
+              Low on stock
+            </Link>
+          </p>
+          {lowStock.map((v) => (
+            <small key={v.sku}>
+              {v.productName} in {v.finishName}: {v.stock} left
+            </small>
+          ))}
+        </section>
+      </div>
       <form className="filters">
         <label>
           Order number
@@ -74,9 +111,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
                     </Link>
                   </td>
                   <td>{wib(o.createdAt)}</td>
-                  <td>
-                    {o.buyerName}, {o.city}
-                  </td>
+                  <td>{o.buyerName ? `${o.buyerName}, ${o.city}` : "Removed"}</td>
                   <td>{statuses[o.status]}</td>
                   <td className="number">{money(o.totalIdr)}</td>
                 </tr>

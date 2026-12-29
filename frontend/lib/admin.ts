@@ -29,5 +29,5 @@ export async function adminGet<T>(path: string): Promise<T> {
 }
 
 export const getAdmin = cache(() =>
-  adminGet<{ email: string; role: "owner" | "staff" }>("/session"),
+  adminGet<{ email: string; role: "owner" | "staff" | "viewer" }>("/session"),
 );

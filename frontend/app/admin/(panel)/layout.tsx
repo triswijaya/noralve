@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { LogoutButton } from "@/components/admin-forms";
-import { Link, Logo } from "@/components/ui";
+import { AdminLogo, Link } from "@/components/ui";
 import { getAdmin } from "@/lib/admin";
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
@@ -11,7 +11,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         Skip to content
       </a>
       <header className="admin-head">
-        <Logo />
+        <AdminLogo />
         <nav aria-label="Admin">
           <Link href="/admin" className="">
             Orders
@@ -19,20 +19,26 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           <Link href="/admin/products" className="">
             Products
           </Link>
-          {role === "owner" && (
+          {role !== "staff" && (
             <Link href="/admin/activity" className="">
               Activity
             </Link>
           )}
         </nav>
         <div>
-          <span>
-            {email} ({role})
-          </span>
+          <span>{role === "viewer" ? "Visitor" : `${email} (${role})`}</span>
           <LogoutButton />
         </div>
       </header>
-      <main id="main">{children}</main>
+      <main id="main">
+        {role === "viewer" && (
+          <p className="visitor">
+            You are looking around as a visitor. Buyer details are hidden and you cannot change
+            anything.
+          </p>
+        )}
+        {children}
+      </main>
     </>
   );
 }

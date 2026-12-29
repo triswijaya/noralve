@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CompleteButton, ShipForm } from "@/components/admin-forms";
 import { Link } from "@/components/ui";
-import { adminGet, statuses } from "@/lib/admin";
+import { adminGet, getAdmin, statuses } from "@/lib/admin";
 import { money } from "@/lib/catalog";
 import { wib, type OrderItem, type OrderStatus } from "@/lib/orders";
 
@@ -10,11 +10,12 @@ export const metadata: Metadata = { title: "Order" };
 type Order = {
   number: string;
   status: OrderStatus;
-  buyerName: string;
-  buyerPhone: string;
-  address: string;
-  city: string;
-  postalCode: string;
+  // Empty when the order is older than 30 days.
+  buyerName: string | null;
+  buyerPhone: string | null;
+  address: string | null;
+  city: string | null;
+  postalCode: string | null;
   totalIdr: number;
   createdAt: string;
   paidAt: string | null;
@@ -24,7 +25,11 @@ type Order = {
 
 export default async function Page({ params }: PageProps<"/admin/orders/[number]">) {
   const { number } = await params;
-  const { order } = await adminGet<{ order: Order }>("/orders/" + number);
+  const [{ role }, { order }] = await Promise.all([
+    getAdmin(),
+    adminGet<{ order: Order }>("/orders/" + number),
+  ]);
+  const mayChange = role !== "viewer";
   return (
     <>
       <Link href="/admin" className="quiet">
@@ -50,20 +55,24 @@ export default async function Page({ params }: PageProps<"/admin/orders/[number]
               </>
             )}
           </p>
-          {order.status === "paid" && <ShipForm number={order.number} />}
-          {order.status === "shipped" && <CompleteButton number={order.number} />}
+          {mayChange && order.status === "paid" && <ShipForm number={order.number} />}
+          {mayChange && order.status === "shipped" && <CompleteButton number={order.number} />}
         </section>
         <section>
           <h2>Send to</h2>
-          <p>
-            {order.buyerName}
-            <br />
-            {order.buyerPhone}
-            <br />
-            {order.address}
-            <br />
-            {order.city} {order.postalCode}
-          </p>
+          {order.buyerName ? (
+            <p>
+              {order.buyerName}
+              <br />
+              {order.buyerPhone}
+              <br />
+              {order.address}
+              <br />
+              {order.city} {order.postalCode}
+            </p>
+          ) : (
+            <p>The buyer details were removed after 30 days.</p>
+          )}
         </section>
       </div>
       <div className="scroll">

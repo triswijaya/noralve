@@ -7,7 +7,7 @@ An online store for a fictional audio brand with three speakers: Ledge, Fold and
 - A bag saved in the browser, guest checkout and an order page with a secret link
 - Orders that hold stock for 30 minutes and are paid with a simulated payment
 - Listening Room, which suggests a speaker and its position from your room size, seat and budget
-- An admin for orders, prices and stock, with owner and staff accounts and an activity log
+- An admin for orders, prices and stock, with owner and staff accounts, a read-only visitor mode and an activity log
 - An API that keeps products, prices, stock and orders in PostgreSQL
 
 The storefront is Next.js, React and plain CSS. The API is Express with Drizzle. Both are TypeScript.
@@ -29,6 +29,8 @@ The admin is on http://localhost:3000/admin. Create an account first. The comman
 ```sh
 docker compose exec api node dist/create-admin.js owner@example.com owner
 ```
+
+The login page also has a button to look around as a visitor, who sees no buyer details and cannot change anything. Set `VISITOR_LOGIN` to `false` to remove it.
 
 Use `staff` instead of `owner` for an account that can only handle orders. Run the command again to get a new password.
 
