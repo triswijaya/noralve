@@ -6,16 +6,9 @@ import { z } from "zod";
 import type { Database } from "./db/client.js";
 import { orderItems, orders, products, productVariants } from "./db/schema.js";
 import { ApiError } from "./errors.js";
+import { line, parse } from "./validation.js";
 
 const PAYMENT_WINDOW_MS = 30 * 60 * 1000;
-
-const line = (max: number) =>
-  z
-    .string()
-    .trim()
-    .min(1)
-    .max(max)
-    .regex(/^\P{Cc}*$/u, "Must not contain control characters");
 
 const orderSchema = z.strictObject({
   items: z
@@ -40,14 +33,6 @@ const orderSchema = z.strictObject({
 });
 
 type OrderInput = z.infer<typeof orderSchema>;
-
-function parse<T>(schema: z.ZodType<T>, value: unknown): T {
-  const result = schema.safeParse(value);
-  if (result.success) return result.data;
-  throw new ApiError(400, "VALIDATION_FAILED", "Some fields are not valid", {
-    fields: result.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
-  });
-}
 
 function orderNumber() {
   // No 0, 1, I or O, so it can be read out loud.
@@ -157,6 +142,7 @@ async function findOrder(db: Database, token: string) {
       totalIdr: orders.totalIdr,
       createdAt: orders.createdAt,
       expiresAt: orders.expiresAt,
+      trackingNumber: orders.trackingNumber,
     })
     .from(orders)
     .where(eq(orders.publicToken, token));

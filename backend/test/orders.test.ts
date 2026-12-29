@@ -13,7 +13,7 @@ let app: ReturnType<typeof createApp>;
 
 beforeAll(async () => {
   database = await startDatabase();
-  app = createApp(database.db, "simulated");
+  app = createApp(database.db, { paymentProvider: "simulated" });
 }, 120_000);
 
 afterAll(() => database?.stop());
@@ -88,6 +88,7 @@ test("creates an order, takes the stock and shows it to whoever has the link", a
     totalIdr: 40_700_000,
     createdAt: expect.any(String),
     expiresAt: expect.any(String),
+    trackingNumber: null,
     items: [
       {
         sku: "NL-LDG-OAK",

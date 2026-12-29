@@ -15,7 +15,7 @@ function readConfig() {
 const config = readConfig();
 const { db, close } = connect(config.databaseUrl);
 
-const server = createApp(db, config.paymentProvider).listen(config.port, (error) => {
+const server = createApp(db, config).listen(config.port, (error) => {
   if (error) {
     console.error(error.message);
     process.exit(1);

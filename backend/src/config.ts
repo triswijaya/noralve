@@ -16,5 +16,10 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
   const { DATABASE_URL, PORT, PAYMENT_PROVIDER } = result.data;
   if (PAYMENT_PROVIDER === "simulated" && env.NODE_ENV === "production")
     throw new Error("PAYMENT_PROVIDER=simulated is not allowed in production");
-  return { databaseUrl: DATABASE_URL, port: PORT, paymentProvider: PAYMENT_PROVIDER };
+  return {
+    databaseUrl: DATABASE_URL,
+    port: PORT,
+    paymentProvider: PAYMENT_PROVIDER,
+    secureCookie: env.NODE_ENV === "production",
+  };
 }

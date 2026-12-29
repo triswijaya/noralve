@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -70,6 +71,7 @@ export const orders = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    trackingNumber: text("tracking_number"),
   },
   (table) => [check("orders_total_positive", sql`${table.totalIdr} > 0`)],
 );
@@ -96,3 +98,36 @@ export const orderItems = pgTable(
     check("order_items_quantity_range", sql`${table.quantity} between 1 and 10`),
   ],
 );
+
+export const adminRole = pgEnum("admin_role", ["owner", "staff"]);
+
+export const adminUsers = pgTable("admin_users", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  // Always lower case.
+  email: text().notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  role: adminRole().notNull(),
+});
+
+export const sessions = pgTable("sessions", {
+  // Only the hash is stored, so a copy of the database cannot be used to log in.
+  tokenHash: text("token_hash").primaryKey(),
+  adminUserId: integer("admin_user_id")
+    .notNull()
+    .references(() => adminUsers.id),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+export const auditLogs = pgTable("audit_logs", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  adminUserId: integer("admin_user_id")
+    .notNull()
+    .references(() => adminUsers.id),
+  action: text().notNull(),
+  // An order number, product slug or SKU.
+  subject: text().notNull(),
+  before: jsonb().notNull(),
+  after: jsonb().notNull(),
+  note: text(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
