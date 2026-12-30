@@ -34,6 +34,14 @@ The login page also has a button to look around as a visitor, who sees no buyer 
 
 Use `staff` instead of `owner` for an account that can only handle orders. Run the command again to get a new password.
 
+To fill the admin with example orders, run this. Running it again replaces them with fresh ones:
+
+```sh
+docker compose exec api node dist/db/demo.js
+```
+
+When the store is not on localhost, set `SITE_URL` on the storefront to its public address. The sitemap and the preview image for shared links use it.
+
 ## Work on it
 
 You need Node.js 22 or newer. Docker only runs the database:
@@ -61,9 +69,10 @@ npm install
 npm run dev
 ```
 
-Without the API container, create admin accounts with `npm run admin:create -- owner@example.com owner` in `backend/`.
+Without the API container, create admin accounts with `npm run admin:create -- owner@example.com owner` in `backend/`, and example orders with `npm run db:demo`.
 
 Run `npm test` in `backend/` to test the API. The tests start their own database in Docker.
+Run `npm test` in `frontend/` to test the bag, the saved orders and the Listening Room.
 GitHub runs the same tests on every push to main and every pull request. It also builds everything and checks for vulnerable packages and leaked keys.
 
 ## Where things are
@@ -74,11 +83,12 @@ GitHub runs the same tests on every push to main and every pull request. It also
 - `frontend/components/checkout-form.tsx` checkout
 - `frontend/lib/offers.ts` prices and availability from the API
 - `frontend/lib/room.ts` Listening Room calculation
+- `frontend/proxy.ts` passes `/api` on and sets the content security policy
 - `backend/src/products.ts` product endpoints
 - `backend/src/orders.ts` orders, simulated payment and the 30 minute limit
 - `backend/src/admin-session.ts` admin login and roles
 - `backend/src/admin.ts` admin endpoints
-- `backend/src/db/` tables and starting data
+- `backend/src/db/` tables, starting data and example orders
 - `backend/drizzle/` database migrations
 
 The brand, products and prices are invented. No real payment is taken and nothing is shipped.
