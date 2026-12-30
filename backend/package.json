@@ -14,7 +14,8 @@
     "admin:create": "tsx --env-file=.env src/create-admin.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env src/db/migrate.ts",
-    "db:seed": "tsx --env-file=.env src/db/seed.ts"
+    "db:seed": "tsx --env-file=.env src/db/seed.ts",
+    "db:demo": "tsx --env-file=.env src/db/demo.ts"
   },
   "dependencies": {
     "argon2": "^0.45.3",
