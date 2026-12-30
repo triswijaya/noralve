@@ -222,6 +222,10 @@ test("changes the price and hides a product in the store", async () => {
   const ledge = await request(app).get("/api/products/ledge").expect(200);
   expect(ledge.body.product.priceIdr).toBe(25_500_000);
 
+  // Saving the same values again is not a change, so it is not written down.
+  await as("owner").patch("/products/ledge", { priceIdr: 25_500_000, active: true }).expect(204);
+  expect(await database.db.$count(auditLogs)).toBe(1);
+
   await as("owner").patch("/products/ledge", { priceIdr: 25_500_000, active: false }).expect(204);
   await request(app).get("/api/products/ledge").expect(404);
   await as("owner").patch("/products/ledge", { priceIdr: 0, active: true }).expect(400);

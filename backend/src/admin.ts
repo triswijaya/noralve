@@ -213,6 +213,7 @@ export function adminRoutes(db: Database, secureCookie: boolean, visitorLogin: b
         .where(eq(products.slug, slug))
         .for("update");
       if (!before) throw notFound();
+      if (before.priceIdr === after.priceIdr && before.active === after.active) return;
       await tx.update(products).set(after).where(eq(products.slug, slug));
       await tx.insert(auditLogs).values({
         adminUserId: res.locals.admin.id,
