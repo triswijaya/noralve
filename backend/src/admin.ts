@@ -13,6 +13,7 @@ import {
   productVariants,
 } from "./db/schema.js";
 import { ApiError } from "./errors.js";
+import { salesQuery, salesReport } from "./sales-report.js";
 import { line, parse } from "./validation.js";
 
 const PAGE_SIZE = 20;
@@ -250,6 +251,13 @@ export function adminRoutes(db: Database, secureCookie: boolean, visitorLogin: b
       });
     });
     res.status(204).end();
+  });
+
+  router.get("/reports/sales", requireAdmin(db, "owner", "viewer"), async (req, res) => {
+    const days = parse(salesQuery, req.query);
+    res
+      .attachment(`noralve-sales-${days.from}-to-${days.to}.csv`)
+      .send(await salesReport(db, days));
   });
 
   router.get("/activity", requireAdmin(db, "owner", "viewer"), async (_req, res) => {

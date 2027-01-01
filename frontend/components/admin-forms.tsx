@@ -6,12 +6,12 @@ import { useState, useTransition, type FormEvent } from "react";
 const openPage = (path: string) => window.location.assign(path);
 
 /** Sends a change to the admin API, then loads the page again with the new data. */
-function useSend() {
+export function useSend() {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
 
-  const send = (method: string, path: string, body?: object, done?: () => void) =>
+  const send = (method: string, path: string, body?: object, done?: (res: Response) => void | Promise<void>) =>
     start(async () => {
       setMessage(null);
       let problem = "";
@@ -26,11 +26,10 @@ function useSend() {
           const { code, message, details } = await res.json();
           if (code === "UNAUTHENTICATED") return openPage("/admin/login");
           problem = details?.fields?.[0]?.message ?? message;
-        }
+        } else if (done) return await done(res);
       } catch {
         problem = "The server could not be reached. Please try again.";
       }
-      if (!problem && done) return done();
       start(() => {
         setMessage(problem ? { error: true, text: problem } : { error: false, text: "Saved." });
         router.refresh();
@@ -42,7 +41,7 @@ function useSend() {
 }
 
 /** Reads the form and keeps the page from loading again. */
-function values(e: FormEvent<HTMLFormElement>) {
+export function values(e: FormEvent<HTMLFormElement>) {
   e.preventDefault();
   return new FormData(e.currentTarget);
 }

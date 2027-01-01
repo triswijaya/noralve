@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { ReportForm } from "@/components/report-form";
 import { Link } from "@/components/ui";
-import { adminGet, statuses } from "@/lib/admin";
+import { adminGet, getAdmin, statuses } from "@/lib/admin";
 import { money } from "@/lib/catalog";
 import { wib, type OrderStatus } from "@/lib/orders";
 
@@ -22,6 +23,11 @@ type Summary = {
   sales: { orders: number; totalIdr: number };
 };
 
+const DAY = 24 * 60 * 60 * 1000;
+/** A date in Jakarta the way a date field needs it, like 2026-12-30. */
+const day = (time: number) =>
+  new Date(time).toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+
 export default async function Page({ searchParams }: PageProps<"/admin">) {
   const params = await searchParams;
   const status = String(params.status ?? "");
@@ -35,7 +41,8 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
     if (to > 1) query.set("page", String(to));
     return query.size ? "?" + query : "";
   };
-  const [{ orders, hasMore }, { toShip, lowStock, sales }] = await Promise.all([
+  const [{ role }, { orders, hasMore }, { toShip, lowStock, sales }] = await Promise.all([
+    getAdmin(),
     adminGet<{ orders: Row[]; hasMore: boolean }>("/orders" + address(page)),
     adminGet<Summary>("/summary"),
   ]);
@@ -134,6 +141,13 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
           </Link>
         )}
       </div>
+      {role !== "staff" && (
+        <section className="product">
+          <h2>Sales report</h2>
+          <p>Everything that was paid for in these days, without the buyers. Opens in a spreadsheet.</p>
+          <ReportForm from={day(Date.now() - 29 * DAY)} to={day(Date.now())} />
+        </section>
+      )}
     </>
   );
 }
