@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Summary } from "@/components/order";
-import { PayButton, PrintButton } from "@/components/order-actions";
+import { OpenOrderActions, PrintButton } from "@/components/order-actions";
 import { Link } from "@/components/ui";
 import { getOrder, wib, type OrderStatus } from "@/lib/orders";
 
@@ -17,7 +17,10 @@ const texts: Record<OrderStatus, [title: string, text: string]> = {
     "This order has closed.",
     "It was not paid in time, so the items are for sale again. No money was taken.",
   ],
-  cancelled: ["This order was cancelled.", "No money was taken."],
+  cancelled: [
+    "This order was cancelled.",
+    "The items are for sale again. No money was taken.",
+  ],
   shipped: ["Your order is on its way.", "This is a demonstration. Nothing is really shipped."],
   completed: ["Your order is complete.", "This is a demonstration. Nothing was really shipped."],
 };
@@ -39,12 +42,12 @@ export default async function Page({ params }: PageProps<"/orders/[token]">) {
         {order.status === "pending_payment" && (
           <>
             <p>Pay before {wib(order.expiresAt)}.</p>
-            <PayButton token={token} />
+            <OpenOrderActions token={token} />
           </>
         )}
         {order.trackingNumber && <p>Tracking number: {order.trackingNumber}</p>}
         <p>Only people with the link to this page can see the order. Keep it if you need it later.</p>
-        <PrintButton />
+        <PrintButton>Print order</PrintButton>
         <br />
         <Link className="quiet" href="/privacy">
           Orders from this browser

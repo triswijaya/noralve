@@ -188,35 +188,54 @@ async function payOrder(db: Database, token: string) {
   if (!order.paidAt) throw new ApiError(409, "ORDER_CLOSED", "This order can no longer be paid");
 }
 
-/** Closes orders that were not paid in time and puts their stock back. */
+/** Closes an unpaid order and puts its stock back. Returns false when it was paid or closed before. */
+function closeOrder(db: Database, id: number, status: "expired" | "cancelled") {
+  return db.transaction(async (tx) => {
+    const [closed] = await tx
+      .update(orders)
+      .set({ status })
+      .where(and(eq(orders.id, id), eq(orders.status, "pending_payment")))
+      .returning({ id: orders.id });
+    if (!closed) return false;
+
+    // Same order as createOrder, so the two cannot block each other forever.
+    const items = await tx
+      .select({ variantId: orderItems.variantId, quantity: orderItems.quantity })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, id))
+      .orderBy(asc(orderItems.variantId));
+    for (const { variantId, quantity } of items)
+      await tx
+        .update(productVariants)
+        .set({ stock: sql`${productVariants.stock} + ${quantity}` })
+        .where(eq(productVariants.id, variantId));
+    return true;
+  });
+}
+
+async function cancelOrder(db: Database, token: string) {
+  const find = () =>
+    db
+      .select({ id: orders.id, status: orders.status })
+      .from(orders)
+      .where(eq(orders.publicToken, token));
+  const [order] = await find();
+  if (!order) throw new ApiError(404, "NOT_FOUND", "Not found");
+  if (await closeOrder(db, order.id, "cancelled")) return;
+
+  // Cancelling twice is fine, the second time changes nothing.
+  const [now] = await find();
+  if (now?.status !== "cancelled")
+    throw new ApiError(409, "ORDER_CLOSED", "This order can no longer be cancelled");
+}
+
+/** Closes orders that were not paid in time. */
 export async function expireOrders(db: Database) {
   const overdue = await db
     .select({ id: orders.id })
     .from(orders)
     .where(and(eq(orders.status, "pending_payment"), lte(orders.expiresAt, new Date())));
-
-  for (const { id } of overdue)
-    await db.transaction(async (tx) => {
-      // Check the status again, the order may have been paid or closed since the select.
-      const [expired] = await tx
-        .update(orders)
-        .set({ status: "expired" })
-        .where(and(eq(orders.id, id), eq(orders.status, "pending_payment")))
-        .returning({ id: orders.id });
-      if (!expired) return;
-
-      // Same order as createOrder, so the two cannot block each other forever.
-      const items = await tx
-        .select({ variantId: orderItems.variantId, quantity: orderItems.quantity })
-        .from(orderItems)
-        .where(eq(orderItems.orderId, id))
-        .orderBy(asc(orderItems.variantId));
-      for (const { variantId, quantity } of items)
-        await tx
-          .update(productVariants)
-          .set({ stock: sql`${productVariants.stock} + ${quantity}` })
-          .where(eq(productVariants.id, variantId));
-    });
+  for (const { id } of overdue) await closeOrder(db, id, "expired");
 }
 
 /** Removes who bought what after 30 days. The items and the total stay for the reports. */
@@ -274,6 +293,12 @@ export function orderRoutes(db: Database, paymentProvider?: "simulated") {
     const order = await findOrder(db, req.params.token);
     if (!order) return next();
     res.json({ order });
+  });
+
+  router.post("/:token/cancel", async (req, res, next) => {
+    if (!isToken(req.params.token)) return next();
+    await cancelOrder(db, req.params.token);
+    res.status(204).end();
   });
 
   if (paymentProvider === "simulated")

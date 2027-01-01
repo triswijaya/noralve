@@ -51,6 +51,7 @@ const post = (body: object, key: string = randomUUID(), address = newAddress()) 
     .send(body);
 
 const pay = (token: string) => request(app).post(`/api/orders/${token}/simulated-payment`);
+const cancel = (token: string) => request(app).post(`/api/orders/${token}/cancel`);
 
 async function status(token: string) {
   const res = await request(app).get(`/api/orders/${token}`).expect(200);
@@ -299,6 +300,52 @@ test("closes old orders while new ones come in for the same items", async () => 
   expect(created.map((r) => r.status)).toEqual(Array(10).fill(201));
   expect(await stock("NL-LDG-OAK")).toBe(15);
   expect(await stock("NL-FLD-UMB")).toBe(50);
+});
+
+test("cancels an unpaid order and puts the stock back once", async () => {
+  const { body } = await post(oneLedge).expect(201);
+  expect(await stock("NL-LDG-OAK")).toBe(24);
+
+  const results = await Promise.all(Array.from({ length: 5 }, () => cancel(body.token)));
+  expect(results.every((r) => r.status === 204)).toBe(true);
+  expect(await status(body.token)).toBe("cancelled");
+  expect(await stock("NL-LDG-OAK")).toBe(25);
+
+  await pay(body.token).expect(409);
+  await passDeadline();
+  await expireOrders(database.db);
+  expect(await status(body.token)).toBe("cancelled");
+  expect(await stock("NL-LDG-OAK")).toBe(25);
+});
+
+test("does not cancel an order that is paid, expired or unknown", async () => {
+  const paid = await post(oneLedge).expect(201);
+  await pay(paid.body.token).expect(204);
+  await cancel(paid.body.token).expect(409);
+  expect(await status(paid.body.token)).toBe("paid");
+
+  const late = await post(oneLedge).expect(201);
+  await passDeadline();
+  await expireOrders(database.db);
+  await cancel(late.body.token).expect(409);
+  expect(await status(late.body.token)).toBe("expired");
+
+  await cancel("a".repeat(43)).expect(404);
+  await cancel("short").expect(404);
+  expect(await stock("NL-LDG-OAK")).toBe(24);
+});
+
+test("lets only one win when paying and cancelling at the same time", async () => {
+  for (let i = 0; i < 10; i++) {
+    const before = await stock("NL-LDG-OAK");
+    const { body } = await post(oneLedge).expect(201);
+    const [paid, cancelled] = await Promise.all([pay(body.token), cancel(body.token)]);
+
+    expect([paid.status, cancelled.status].sort()).toEqual([204, 409]);
+    const won = paid.status === 204 ? "paid" : "cancelled";
+    expect(await status(body.token)).toBe(won);
+    expect(await stock("NL-LDG-OAK")).toBe(won === "paid" ? before - 1 : before);
+  }
 });
 
 test("has no simulated payment unless it is turned on", async () => {
