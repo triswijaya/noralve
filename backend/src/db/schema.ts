@@ -125,7 +125,7 @@ export const auditLogs = pgTable("audit_logs", {
     .notNull()
     .references(() => adminUsers.id),
   action: text().notNull(),
-  // An order number, product slug or SKU.
+  // An order number, product slug or SKU. Empty when it is about the admin's own account.
   subject: text().notNull(),
   before: jsonb().notNull(),
   after: jsonb().notNull(),

@@ -1,11 +1,17 @@
 import { createHash, randomBytes } from "node:crypto";
 import { hash, verify } from "argon2";
 import { and, eq, gt, lte } from "drizzle-orm";
-import { Router, type CookieOptions, type RequestHandler, type Response } from "express";
+import {
+  Router,
+  type CookieOptions,
+  type Request,
+  type RequestHandler,
+  type Response,
+} from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import type { Database } from "./db/client.js";
-import { adminUsers, sessions } from "./db/schema.js";
+import { adminUsers, auditLogs, sessions } from "./db/schema.js";
 import { ApiError } from "./errors.js";
 import { parse } from "./validation.js";
 
@@ -19,6 +25,11 @@ export type Admin = { id: number; email: string; role: Role };
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(200));
 const loginSchema = z.strictObject({ email, password: z.string().min(1).max(200) });
+
+const passwordSchema = z.strictObject({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: z.string().min(12, "The new password needs at least 12 characters").max(200),
+});
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -75,11 +86,16 @@ export function sessionRoutes(db: Database, secureCookie: boolean, visitorLogin:
   // Checked when the email is unknown, so that answer takes as long as a wrong password.
   const unknownUser = hash(randomBytes(15));
 
-  const limit = (max: number, skipSuccessfulRequests: boolean) =>
+  const limit = (
+    max: number,
+    skipSuccessfulRequests: boolean,
+    keyGenerator?: (req: Request, res: Response) => string,
+  ) =>
     rateLimit({
       windowMs: 15 * 60 * 1000,
       limit: max,
       skipSuccessfulRequests,
+      keyGenerator,
       standardHeaders: "draft-8",
       legacyHeaders: false,
       handler: (_req, _res, next) =>
@@ -130,6 +146,35 @@ export function sessionRoutes(db: Database, secureCookie: boolean, visitorLogin:
     const { email, role } = res.locals.admin as Admin;
     res.json({ email, role });
   });
+
+  // Failed attempts count per account, so a stolen session cannot be used to guess the password.
+  router.post(
+    "/password",
+    requireAdmin(db, "owner", "staff"),
+    limit(5, true, (_req, res) => String(res.locals.admin.id)),
+    async (req, res) => {
+      const { id } = res.locals.admin as Admin;
+      const { currentPassword, newPassword } = parse(passwordSchema, req.body);
+      const [admin] = await db.select().from(adminUsers).where(eq(adminUsers.id, id));
+      if (!admin || !(await verify(admin.passwordHash, currentPassword)))
+        throw new ApiError(400, "WRONG_PASSWORD", "The current password is not correct");
+
+      const passwordHash = await hash(newPassword);
+      await db.transaction(async (tx) => {
+        await tx.update(adminUsers).set({ passwordHash }).where(eq(adminUsers.id, id));
+        await tx.delete(sessions).where(eq(sessions.adminUserId, id));
+        await tx.insert(auditLogs).values({
+          adminUserId: id,
+          action: "password.changed",
+          subject: "",
+          before: {},
+          after: {},
+        });
+      });
+      // Every device is logged out now. This one goes on with a new session.
+      await startSession(res, id);
+    },
+  );
 
   router.delete("/", async (req, res) => {
     const tokenHash = readToken(req.get("Cookie"));

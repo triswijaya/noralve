@@ -26,7 +26,13 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           )}
         </nav>
         <div>
-          <span>{role === "viewer" ? "Visitor" : `${email} (${role})`}</span>
+          {role === "viewer" ? (
+            <span>Visitor</span>
+          ) : (
+            <Link href="/admin/account" className="quiet">
+              {email} ({role})
+            </Link>
+          )}
           <LogoutButton />
         </div>
       </header>

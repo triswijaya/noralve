@@ -5,9 +5,9 @@ An online store for a fictional audio brand with three speakers: Ledge, Fold and
 - Product pages with finish and view switching, and photo zoom
 - Search, model comparison, materials and product guides
 - A bag saved in the browser, guest checkout and an order page with a secret link
-- Orders that hold stock for 30 minutes and are paid with a simulated payment
+- Orders that hold stock for 30 minutes, until the buyer pays with a simulated payment or cancels
 - Listening Room, which suggests a speaker and its position from your room size, seat and budget
-- An admin for orders, prices and stock, with owner and staff accounts, a read-only visitor mode and an activity log
+- An admin for orders, prices and stock, with owner and staff accounts, a read-only visitor mode, packing slips, a sales report and an activity log
 - An API that keeps products, prices, stock and orders in PostgreSQL
 
 The storefront is Next.js, React and plain CSS. The API is Express with Drizzle. Both are TypeScript.
@@ -32,7 +32,7 @@ docker compose exec api node dist/create-admin.js owner@example.com owner
 
 The login page also has a button to look around as a visitor, who sees no buyer details and cannot change anything. Set `VISITOR_LOGIN` to `false` to remove it.
 
-Use `staff` instead of `owner` for an account that can only handle orders. Run the command again to get a new password.
+Use `staff` instead of `owner` for an account that can only handle orders. People change their own password by clicking their email in the admin. If it is lost, run the command again to get a new one.
 
 To fill the admin with example orders, run this. Running it again replaces them with fresh ones:
 
@@ -88,6 +88,7 @@ GitHub runs the same tests on every push to main and every pull request. It also
 - `backend/src/orders.ts` orders, simulated payment and the 30 minute limit
 - `backend/src/admin-session.ts` admin login and roles
 - `backend/src/admin.ts` admin endpoints
+- `backend/src/sales-report.ts` sales report as CSV
 - `backend/src/db/` tables, starting data and example orders
 - `backend/drizzle/` database migrations
 

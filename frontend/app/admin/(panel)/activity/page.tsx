@@ -22,6 +22,7 @@ const actions: Record<string, string> = {
   "order.completed": "Completed order",
   "product.updated": "Changed product",
   "stock.adjusted": "Adjusted stock",
+  "password.changed": "Changed their password",
 };
 const names: Record<string, string> = {
   status: "Status",
