@@ -1,34 +1,15 @@
 import type { Metadata } from "next";
 import { CompleteButton, ShipForm } from "@/components/admin-forms";
 import { Link } from "@/components/ui";
-import { adminGet, getAdmin, statuses } from "@/lib/admin";
+import { getAdmin, getAdminOrder, hasSlip, statuses } from "@/lib/admin";
 import { money } from "@/lib/catalog";
-import { wib, type OrderItem, type OrderStatus } from "@/lib/orders";
+import { wib } from "@/lib/orders";
 
 export const metadata: Metadata = { title: "Order" };
 
-type Order = {
-  number: string;
-  status: OrderStatus;
-  // Empty when the order is older than 30 days.
-  buyerName: string | null;
-  buyerPhone: string | null;
-  address: string | null;
-  city: string | null;
-  postalCode: string | null;
-  totalIdr: number;
-  createdAt: string;
-  paidAt: string | null;
-  trackingNumber: string | null;
-  items: OrderItem[];
-};
-
 export default async function Page({ params }: PageProps<"/admin/orders/[number]">) {
   const { number } = await params;
-  const [{ role }, { order }] = await Promise.all([
-    getAdmin(),
-    adminGet<{ order: Order }>("/orders/" + number),
-  ]);
+  const [{ role }, order] = await Promise.all([getAdmin(), getAdminOrder(number)]);
   const mayChange = role !== "viewer";
   return (
     <>
@@ -72,6 +53,11 @@ export default async function Page({ params }: PageProps<"/admin/orders/[number]
             </p>
           ) : (
             <p>The buyer details were removed after 30 days.</p>
+          )}
+          {hasSlip(order) && (
+            <Link href={`/admin/orders/${order.number}/slip`} className="quiet">
+              Packing slip
+            </Link>
           )}
         </section>
       </div>

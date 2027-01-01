@@ -175,6 +175,24 @@
   margin-bottom: 40px;
   overflow-wrap: anywhere;
 }
+.product > p + form,
+.columns section > p + .action {
+  margin-top: 16px;
+}
+.address {
+  font-size: 1.2rem;
+}
+.print {
+  margin-top: 28px;
+}
+@media print {
+  .admin-head,
+  .visitor,
+  .print,
+  .admin a.quiet {
+    display: none;
+  }
+}
 .product {
   padding-block: 28px;
   border-top: 1px solid var(--line);
